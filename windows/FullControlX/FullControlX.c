@@ -1,21 +1,16 @@
-﻿// FullControlX.cpp : Defines the entry point for the application.
+// FullControlX.c : entry point of the Windows tray app.
 //
-
-
-// we need commctrl v6 for LoadIconMetric()
-#pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
-#pragma comment(lib, "comctl32.lib")
+// LoadIconMetric() needs comctl32 v6; the manifest that selects it is
+// embedded by Resorces.rc (FullControlX.manifest), and build.zig links
+// comctl32. (MSVC used #pragma comment for both, which Zig ignores.)
 
 #include "FullControlX.h"
+#include "MainWindow.h"
 #include <windows.h>
 
-int WINAPI WinMain(
-    _In_ HINSTANCE hInstance,
-    _In_opt_ HINSTANCE hPrevInstance,
-    _In_ LPSTR lpCmdLine,
-    _In_ int nShowCmd
-)
-{
-    printf("%d\n", hInstance);
-    return MainWindowCreate(hInstance, nShowCmd);
+int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance,
+                   _In_ LPSTR lpCmdLine, _In_ int nShowCmd) {
+  (void)hPrevInstance;
+  (void)lpCmdLine;
+  return MainWindowCreate(hInstance, nShowCmd);
 }

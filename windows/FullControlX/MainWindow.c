@@ -4,7 +4,7 @@
 #include <tchar.h>
 #include <shellapi.h>
 #include <strsafe.h>
-#include <Commctrl.h>
+#include <commctrl.h>
 #include <winuser.h>
 #include "resource.h"
 
@@ -42,7 +42,6 @@ LRESULT CALLBACK WndProc(
         PostQuitMessage(0);
         break;
     default:
-        printf("WEEE %d\n", message);
         if (NotifyIconHandleMsg(hWnd, message, wParam, lParam)) {
             return 0;
         }
@@ -65,19 +64,19 @@ int MainWindowCreate(_In_ HINSTANCE hInstance, _In_ int nShowCmd) {
     wcex.cbClsExtra = 0;
     wcex.cbWndExtra = 0;
     wcex.hInstance = hInstance;
-    wcex.hIcon = LoadIcon(wcex.hInstance, IDI_ICON1);
+    wcex.hIcon = LoadIcon(wcex.hInstance, MAKEINTRESOURCE(IDI_ICON1));
     wcex.hCursor = LoadCursor(NULL, IDC_ARROW);
     wcex.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
     wcex.lpszMenuName = NULL;
     wcex.lpszClassName = szWindowClass;
-    wcex.hIconSm = LoadIcon(wcex.hInstance, IDI_ICON1);
+    wcex.hIconSm = LoadIcon(wcex.hInstance, MAKEINTRESOURCE(IDI_ICON1));
 
     if (!RegisterClassEx(&wcex))
     {
         MessageBox(NULL,
             _T("Call to RegisterClassEx failed!"),
             _T("Windows Desktop Guided Tour"),
-            NULL);
+            MB_OK | MB_ICONERROR);
 
         return 1;
     }
@@ -100,7 +99,7 @@ int MainWindowCreate(_In_ HINSTANCE hInstance, _In_ int nShowCmd) {
         MessageBox(NULL,
             _T("Call to CreateWindow failed!"),
             _T("Windows Desktop Guided Tour"),
-            NULL);
+            MB_OK | MB_ICONERROR);
 
         return 1;
     }

@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <shellapi.h>
 #include <tchar.h>
-#include <Commctrl.h>
+#include <commctrl.h>
 #include <strsafe.h>
 #include "resource.h"
 
@@ -14,11 +14,11 @@ void NotifyIconCreate(_In_ HINSTANCE hInstance, _In_ HWND hWnd) {
     NOTIFYICONDATA nid = { 0 };
     nid.cbSize = sizeof(nid);
     nid.hWnd = hWnd;
-    nid.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE | NIF_SHOWTIP | NIF_GUID;
+    nid.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE | NIF_SHOWTIP;
     nid.uCallbackMessage = NOTIFICATION_TRAY_ICON_MSG;
     nid.uID = notifyIconId;
     StringCchCopy(nid.szTip, 64, _T("Test application"));
-    LoadIconMetric(hInstance, MAKEINTRESOURCE(IDI_ICON1), LIM_SMALL, &nid.hIcon);
+    LoadIconMetric(hInstance, MAKEINTRESOURCEW(IDI_ICON1), LIM_SMALL, &nid.hIcon);
 
     Shell_NotifyIcon(NIM_ADD, &nid);
 

@@ -27,7 +27,14 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 
 // Icon with lowest ID value placed first to ensure application icon
 // remains consistent on all systems.
-IDI_ICON1               ICON                    "C:\\Users\\buro\\Downloads\\NotificationIcon.ico"
+IDI_ICON1               ICON                    "ico101.ico"
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Manifest: selects comctl32 v6 (needed by LoadIconMetric)
+//
+
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "FullControlX.manifest"
 
 
 #ifdef APSTUDIO_INVOKED
