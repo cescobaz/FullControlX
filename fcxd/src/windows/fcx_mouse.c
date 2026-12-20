@@ -1,75 +1,127 @@
 #include "../fcx_mouse.h"
-#include <Windows.h>
+#include <string.h>
+#include <windows.h>
 
-int fcx_mouse_move(int x, int y) {
-    INPUT input;
-    memset(&input, 0, sizeof(input));
-    input.type = INPUT_MOUSE;
-    input.mi.dx = x;
-    input.mi.dy = y;
-    input.mi.dwFlags = MOUSEEVENTF_MOVE;
-    input.mi.dwExtraInfo = GetMessageExtraInfo();
-    return SendInput(1, &input, sizeof(INPUT));
-}
-int fcx_mouse_left_down() {
-    INPUT input;
-    memset(&input, 0, sizeof(input));
-    input.type = INPUT_MOUSE;
-    input.mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
-    return SendInput(1, &input, sizeof(INPUT));
-}
-int fcx_mouse_left_up() {
-    INPUT input;
-    memset(&input, 0, sizeof(input));
-    input.type = INPUT_MOUSE;
-    input.mi.dwFlags = MOUSEEVENTF_LEFTUP;
-    return SendInput(1, &input, sizeof(INPUT));
-}
-int fcx_mouse_left_click() {
-    INPUT input[2];
-    memset(input, 0, sizeof(INPUT) * 2);
-    input[0].type = INPUT_MOUSE;
-    input[0].mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
-    input[1].type = INPUT_MOUSE;
-    input[1].mi.dwFlags = MOUSEEVENTF_LEFTUP;
-    return SendInput(2, input, sizeof(INPUT));
-}
-int fcx_mouse_right_down() {
-    INPUT input;
-    memset(&input, 0, sizeof(input));
-    input.type = INPUT_MOUSE;
-    input.mi.dwFlags = MOUSEEVENTF_RIGHTDOWN;
-    return SendInput(1, &input, sizeof(INPUT));
-}
-int fcx_mouse_right_up() {
-    INPUT input;
-    memset(&input, 0, sizeof(input));
-    input.type = INPUT_MOUSE;
-    input.mi.dwFlags = MOUSEEVENTF_RIGHTUP;
-    return SendInput(1, &input, sizeof(INPUT));
-}
-int fcx_mouse_right_click() {
-    INPUT input[2];
-    memset(input, 0, sizeof(INPUT) * 2);
-    input[0].type = INPUT_MOUSE;
-    input[0].mi.dwFlags = MOUSEEVENTF_RIGHTDOWN;
-    input[1].type = INPUT_MOUSE;
-    input[1].mi.dwFlags = MOUSEEVENTF_RIGHTUP;
-    return SendInput(2, input, sizeof(INPUT));
+// Windows needs no device setup: SendInput injects into the current desktop.
+// The handle only exists to satisfy the shared API, so it points at a static
+// placeholder (non-NULL, so fcx_app can tell creation succeeded).
+static int fcx_mouse_placeholder;
+
+// Wheel amount per scroll event. WHEEL_DELTA (120) is one full notch (about 3
+// lines); trackpad gestures send many small events, so a quarter notch keeps
+// scrolling smooth.
+#define FCX_WHEEL_STEP (WHEEL_DELTA / 4)
+
+fcx_mouse_t *fcx_mouse_create() { return &fcx_mouse_placeholder; }
+
+void fcx_mouse_free(fcx_mouse_t *mouse) { (void)mouse; }
+
+// Send `count` inputs. The shared API returns 0 on success; SendInput returns
+// how many inputs it inserted, so anything short of `count` is a failure.
+static int send_mouse_inputs(INPUT *inputs, UINT count) {
+  return SendInput(count, inputs, sizeof(INPUT)) == count ? 0 : 1;
 }
 
-int fcx_mouse_double_click() {
-  fcx_mouse_left_click();
-  fcx_mouse_left_click();
-  return 0;
+static int send_mouse_flags(DWORD flags) {
+  INPUT input;
+  memset(&input, 0, sizeof(input));
+  input.type = INPUT_MOUSE;
+  input.mi.dwFlags = flags;
+  return send_mouse_inputs(&input, 1);
 }
 
-int fcx_mouse_scroll_wheel(int x, int y) {
+static int send_mouse_click(DWORD down, DWORD up) {
+  INPUT inputs[2];
+  memset(inputs, 0, sizeof(inputs));
+  inputs[0].type = INPUT_MOUSE;
+  inputs[0].mi.dwFlags = down;
+  inputs[1].type = INPUT_MOUSE;
+  inputs[1].mi.dwFlags = up;
+  return send_mouse_inputs(inputs, 2);
+}
+
+fcx_mouse_location_t fcx_mouse_location(fcx_mouse_t *mouse) {
+  (void)mouse;
+  fcx_mouse_location_t location = {0, 0};
+  POINT p;
+  if (GetCursorPos(&p)) {
+    location.x = p.x;
+    location.y = p.y;
+  }
+  return location;
+}
+
+// Relative move by (x, y) pixels, like the Linux and macOS versions.
+int fcx_mouse_move(fcx_mouse_t *mouse, int x, int y) {
+  (void)mouse;
+  INPUT input;
+  memset(&input, 0, sizeof(input));
+  input.type = INPUT_MOUSE;
+  input.mi.dx = x;
+  input.mi.dy = y;
+  input.mi.dwFlags = MOUSEEVENTF_MOVE;
+  input.mi.dwExtraInfo = GetMessageExtraInfo();
+  return send_mouse_inputs(&input, 1);
+}
+
+int fcx_mouse_left_down(fcx_mouse_t *mouse) {
+  (void)mouse;
+  return send_mouse_flags(MOUSEEVENTF_LEFTDOWN);
+}
+
+int fcx_mouse_left_up(fcx_mouse_t *mouse) {
+  (void)mouse;
+  return send_mouse_flags(MOUSEEVENTF_LEFTUP);
+}
+
+int fcx_mouse_left_click(fcx_mouse_t *mouse) {
+  (void)mouse;
+  return send_mouse_click(MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP);
+}
+
+int fcx_mouse_right_down(fcx_mouse_t *mouse) {
+  (void)mouse;
+  return send_mouse_flags(MOUSEEVENTF_RIGHTDOWN);
+}
+
+int fcx_mouse_right_up(fcx_mouse_t *mouse) {
+  (void)mouse;
+  return send_mouse_flags(MOUSEEVENTF_RIGHTUP);
+}
+
+int fcx_mouse_right_click(fcx_mouse_t *mouse) {
+  (void)mouse;
+  return send_mouse_click(MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP);
+}
+
+int fcx_mouse_double_click(fcx_mouse_t *mouse) {
+  if (fcx_mouse_left_click(mouse) != 0) {
+    return 1;
+  }
+  return fcx_mouse_left_click(mouse);
+}
+
+// One wheel step along the dominant axis. Directions match macOS:
+// y > 0 scrolls down, x > 0 scrolls right.
+int fcx_mouse_scroll_wheel(fcx_mouse_t *mouse, int x, int y) {
+  (void)mouse;
   if (x == 0 && y == 0) {
     return 0;
   }
-  mouse_event(MOUSE_HWHEELED, x, 0, x * 5, GetMessageExtraInfo());
-  mouse_event(MOUSE_WHEELED, 0, 0, y * (-1), GetMessageExtraInfo());
+  INPUT input;
+  memset(&input, 0, sizeof(input));
+  input.type = INPUT_MOUSE;
+  if (abs(x) > abs(y)) {
+    input.mi.dwFlags = MOUSEEVENTF_HWHEEL;
+    input.mi.mouseData = (DWORD)(x > 0 ? FCX_WHEEL_STEP : -FCX_WHEEL_STEP);
+  } else {
+    input.mi.dwFlags = MOUSEEVENTF_WHEEL;
+    input.mi.mouseData = (DWORD)(y > 0 ? -FCX_WHEEL_STEP : FCX_WHEEL_STEP);
+  }
+  input.mi.dwExtraInfo = GetMessageExtraInfo();
+  return send_mouse_inputs(&input, 1);
 }
 
-int fcx_mouse_drag(int x, int y) { return fcx_mouse_move(x, y); }
+int fcx_mouse_drag(fcx_mouse_t *mouse, int x, int y) {
+  return fcx_mouse_move(mouse, x, y);
+}

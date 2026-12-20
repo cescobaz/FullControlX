@@ -1,14 +1,24 @@
-#include "..\fcx_keyboard.h"
+#include "../fcx_keyboard.h"
 
+// Not implemented on Windows yet. create returns NULL (no device), and the
+// typing functions report failure, so requests get an error response instead
+// of silently doing nothing.
 
 fcx_keyboard_t *fcx_keyboard_create(const char *keymap_name) {
+  (void)keymap_name;
   return 0;
 }
-void fcx_keyboard_free(fcx_keyboard_t *keyboard) {
-}
+
+void fcx_keyboard_free(fcx_keyboard_t *keyboard) { (void)keyboard; }
 
 int fcx_keyboard_type_text(fcx_keyboard_t *keyboard, const char *text) {
+  (void)keyboard;
+  (void)text;
+  return 1;
 }
 
 int fcx_keyboard_type_symbol(fcx_keyboard_t *keyboard, const char *symbol) {
+  (void)keyboard;
+  (void)symbol;
+  return 1;
 }

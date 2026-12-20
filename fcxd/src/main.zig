@@ -12,24 +12,36 @@ const c = @import("c");
 /// Runner write callback: ctx points at the output fd.
 fn writeResponse(ctx: *anyopaque, bytes: []const u8) void {
     const fd: *const c_int = @ptrCast(@alignCast(ctx));
-    _ = c.write(fd.*, bytes.ptr, bytes.len);
+    // @intCast: MinGW's write() takes an unsigned int count, POSIX a size_t.
+    _ = c.write(fd.*, bytes.ptr, @intCast(bytes.len));
 }
 
 pub fn main(init: std.process.Init.Minimal) !void {
-    const args = init.args.vector;
-    const argc: c_int = @intCast(args.len);
-    const argv: [*c][*c]u8 = @ptrCast(@constCast(args.ptr));
-    const app = c.fcx_app_init(argc, argv) orelse return error.AppInitFailed;
+    // C-style argv for fcx_app_init. toSlice() decodes Windows' UTF-16 args
+    // into UTF-8; on POSIX it just wraps the existing pointers.
+    var args_arena = std.heap.ArenaAllocator.init(std.heap.c_allocator);
+    defer args_arena.deinit();
+    const aa = args_arena.allocator();
+    const args = try init.args.toSlice(aa);
+    const argv = try aa.alloc([*c]u8, args.len + 1);
+    for (args, 0..) |arg, i| argv[i] = @constCast(arg.ptr);
+    argv[args.len] = null;
+
+    const app = c.fcx_app_init(@intCast(args.len), argv.ptr) orelse return error.AppInitFailed;
     defer c.fcx_app_free(app);
 
     var runner = Runner.init(std.heap.c_allocator, app.*.mouse, app.*.keyboard);
     defer runner.deinit();
 
     while (true) {
-        const r = c.read(app.*.input, app.*.buffer, app.*.buffer_size);
+        const r = c.read(app.*.input, app.*.buffer, @intCast(app.*.buffer_size));
         if (r == 0) {
             std.log.info("input ends, terminating", .{});
             break;
+        }
+        if (r < 0) {
+            std.log.err("read from input failed", .{});
+            std.process.exit(1);
         }
         const chunk = app.*.buffer[0..@intCast(r)];
         runner.handle(chunk, writeResponse, &app.*.output) catch |err| {

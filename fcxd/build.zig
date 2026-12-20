@@ -22,6 +22,7 @@ pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
 
     const is_darwin = target.result.os.tag.isDarwin();
+    const is_windows = target.result.os.tag == .windows;
 
     // Pinning os_version_min makes the target "non-native", so Zig no longer
     // auto-injects the macOS SDK for system headers, frameworks and libSystem. Point
@@ -43,8 +44,11 @@ pub fn build(b: *std.Build) void {
     // CLOCK_* ids), so define _DEFAULT_SOURCE to re-expose them — it's exactly the
     // feature-test macro gnu99 would auto-define. Darwin's libc exposes these by default
     // and ignores _DEFAULT_SOURCE, so it's a no-op there and we leave it off.
+    // Windows (MinGW) gates gmtime_r and friends behind _POSIX_C_SOURCE instead.
     const cflags: []const []const u8 = if (is_darwin)
         &.{"-std=c99"}
+    else if (is_windows)
+        &.{ "-std=c99", "-D_POSIX_C_SOURCE=200809L" }
     else
         &.{ "-std=c99", "-D_DEFAULT_SOURCE" };
 
@@ -93,6 +97,16 @@ pub fn build(b: *std.Build) void {
             },
             .flags = cflags,
         });
+    } else if (is_windows) {
+        lib_mod.addCSourceFiles(.{
+            .root = b.path("src/windows"),
+            .files = &.{
+                "fcx_mouse.c",
+                "fcx_system.c",
+                "fcx_keyboard.c",
+            },
+            .flags = cflags,
+        });
     } else {
         lib_mod.addCSourceFiles(.{
             .root = b.path("src/linux"),
@@ -135,7 +149,11 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
     c_headers.addIncludePath(b.path("src"));
-    if (!is_darwin) c_headers.defineCMacro("_DEFAULT_SOURCE", null);
+    if (is_windows) {
+        c_headers.defineCMacro("_POSIX_C_SOURCE", "200809L");
+    } else if (!is_darwin) {
+        c_headers.defineCMacro("_DEFAULT_SOURCE", null);
+    }
     if (sdk_frameworks) |p| c_headers.addSystemFrameworkPath(p);
     if (sdk_include) |p| c_headers.addSystemIncludePath(p);
     const c_mod = c_headers.createModule();
@@ -163,6 +181,12 @@ pub fn build(b: *std.Build) void {
             .linkage = .static,
         });
         exe_mod.linkLibrary(runner_lib);
+    } else if (is_windows) {
+        // SendInput / GetCursorPos (user32), GetUserNameA (advapi32). Zig ships
+        // the MinGW import libs, so this cross-compiles with nothing installed.
+        exe_mod.linkSystemLibrary("user32", .{});
+        exe_mod.linkSystemLibrary("advapi32", .{});
+        exe_mod.addImport("c", c_mod);
     } else {
         exe_mod.linkSystemLibrary("keymap", .{});
         exe_mod.linkSystemLibrary("kbdfile", .{});

@@ -1,16 +1,46 @@
 #include "../fcx_system.h"
+#include <stdio.h>
+#include <windows.h>
 
-struct json_object *fcx_system_info() {
-  struct json_object *info = json_object_new_object();
-    json_object_object_add(info, "os_version",
-                           json_object_new_string("Windows"));
-    json_object_object_add(info, "hostname",
-                           json_object_new_string("windows-tower"));
+// RtlGetVersion reports the real Windows version; GetVersionEx lies to apps
+// without a compatibility manifest. Looked up at runtime from ntdll.
+typedef LONG(WINAPI *rtl_get_version_fn)(OSVERSIONINFOW *);
 
-  json_object_object_add(info, "username", json_object_new_string("buro"));
-  json_object_object_add(info, "full_user_name",
-                         json_object_new_string("buro"));
-  json_object_object_add(info, "home_directory",
-                         json_object_new_string("/c/Users/buro"));
-  return info;
+static void fill_os_version(char *buf, size_t size) {
+  OSVERSIONINFOW v;
+  memset(&v, 0, sizeof(v));
+  v.dwOSVersionInfoSize = sizeof(v);
+  HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+  rtl_get_version_fn rtl_get_version =
+      ntdll ? (rtl_get_version_fn)(void *)GetProcAddress(ntdll, "RtlGetVersion")
+            : NULL;
+  if (rtl_get_version != NULL && rtl_get_version(&v) == 0) {
+    snprintf(buf, size, "Windows %lu.%lu.%lu", v.dwMajorVersion,
+             v.dwMinorVersion, v.dwBuildNumber);
+  } else {
+    snprintf(buf, size, "Windows");
+  }
+}
+
+void fcx_system_info(fcx_system_info_t *info) {
+  fill_os_version(info->os_version, sizeof(info->os_version));
+
+  DWORD size = sizeof(info->hostname);
+  if (!GetComputerNameA(info->hostname, &size)) {
+    info->hostname[0] = '\0';
+  }
+
+  size = sizeof(info->username);
+  if (!GetUserNameA(info->username, &size)) {
+    info->username[0] = '\0';
+  }
+  // No portable "full name" for local accounts; use the account name.
+  snprintf(info->full_user_name, sizeof(info->full_user_name), "%s",
+           info->username);
+
+  DWORD n = GetEnvironmentVariableA("USERPROFILE", info->home_directory,
+                                    sizeof(info->home_directory));
+  if (n == 0 || n >= sizeof(info->home_directory)) {
+    info->home_directory[0] = '\0';
+  }
 }
