@@ -25,8 +25,9 @@ pub fn build(b: *std.Build) void {
 
     // Pinning os_version_min makes the target "non-native", so Zig no longer
     // auto-injects the macOS SDK for system headers, frameworks and libSystem. Point
-    // each module at the active SDK explicitly. (A global b.sysroot would also rebase
-    // json-c's homebrew -L path under the SDK and break it, so set paths per module.)
+    // each module at the active SDK explicitly. (Per-module paths were chosen because a
+    // global b.sysroot rebased json-c's homebrew -L path under the SDK. json-c is gone
+    // now, so b.sysroot may work, but that is untested.)
     var sdk_frameworks: ?std.Build.LazyPath = null;
     var sdk_include: ?std.Build.LazyPath = null;
     var sdk_lib: ?std.Build.LazyPath = null;
@@ -59,14 +60,16 @@ pub fn build(b: *std.Build) void {
     // System libraries are linked on the executable module, not here: linking them
     // on the static-library module bakes the system .so files into libFullControlX_s.a
     // as archive members, which the final link then rejects ("neither ET_REL nor LLVM
-    // bitcode"). The lib's sources still compile because all required headers (json-c,
-    // keymap, kbdfile) live under the default /usr/include search path.
+    // bitcode"). The lib's sources still compile because all required headers
+    // (keymap, kbdfile) live under the default /usr/include search path.
+    //
+    // fcx_apps (ui_apps / apps_observe) is a future feature: its sources
+    // (fcx_apps.h, mac/fcx_apps.m, linux/fcx_apps.c) are kept but not built.
     lib_mod.addCMacro("FCX_LOG_LEVEL", log_level);
     lib_mod.addCSourceFiles(.{
         .root = b.path("src"),
         .files = &.{
             "logger.c",
-            "fcx_request_handler.c",
             "fcx_app.c",
         },
         .flags = cflags,
@@ -74,16 +77,6 @@ pub fn build(b: *std.Build) void {
     if (is_darwin) {
         if (sdk_frameworks) |p| lib_mod.addSystemFrameworkPath(p);
         if (sdk_include) |p| lib_mod.addSystemIncludePath(p);
-        // The lib's sources include <json-c/json.h>. Pinning os_version_min drops Zig's
-        // default native search paths, and homebrew's json-c lives outside the SDK
-        // (/opt/homebrew/opt/json-c/include), so add its includedir explicitly. The lib
-        // only needs the header, not the link — json-c is linked on the exe module, as
-        // linking system libs here would bake .so members into the static archive. Query
-        // pkg-config (already a hard dep, since the exe's linkSystemLibrary uses it).
-        if (host_is_darwin) {
-            const inc = std.mem.trimEnd(u8, b.run(&.{ "pkg-config", "--variable=includedir", "json-c" }), " \n\r");
-            lib_mod.addSystemIncludePath(.{ .cwd_relative = inc });
-        }
         lib_mod.linkFramework("CoreFoundation", .{});
         lib_mod.linkFramework("CoreGraphics", .{});
         lib_mod.linkFramework("AppKit", .{});
@@ -96,7 +89,6 @@ pub fn build(b: *std.Build) void {
                 "fcx_system.m",
                 "fcx_keyboard_symbols_map.c",
                 "fcx_keyboard.c",
-                "fcx_apps.m",
                 "fcx_io_hid.c",
             },
             .flags = cflags,
@@ -109,7 +101,6 @@ pub fn build(b: *std.Build) void {
                 "fcx_system.c",
                 "fcx_keyboard_map.c",
                 "fcx_keyboard.c",
-                "fcx_apps.c",
             },
             .flags = cflags,
         });
@@ -134,14 +125,11 @@ pub fn build(b: *std.Build) void {
     });
     exe_mod.addCMacro("FCX_LOG_LEVEL", log_level);
     exe_mod.linkLibrary(lib);
-    exe_mod.linkSystemLibrary("json-c", .{ .preferred_link_mode = .static });
     if (is_darwin) {
         if (sdk_frameworks) |p| exe_mod.addSystemFrameworkPath(p);
         if (sdk_include) |p| exe_mod.addSystemIncludePath(p);
         if (sdk_lib) |p| exe_mod.addLibraryPath(p);
-        // main.m's @cInclude("fcx_app.h") needs src/ on the include path. The json-c
-        // includedir that fcx_app.h pulls in via <json-c/json.h> is already added by
-        // linkSystemLibrary("json-c") above (-I from pkg-config), so don't re-add it.
+        // main.m's #include "../fcx_app.h" needs src/ on the include path.
         exe_mod.addIncludePath(b.path("src"));
         exe_mod.addCSourceFile(.{ .file = b.path("src/mac/main.m"), .flags = cflags });
 
@@ -168,8 +156,7 @@ pub fn build(b: *std.Build) void {
         exe_mod.linkSystemLibrary("kbdfile", .{});
         // main.zig (and the Runner it imports) @cImports fcx_mouse.h /
         // fcx_keyboard.h; the fcx_* symbols resolve at the final link against the
-        // C lib above. json-c's includedir is already on the path via the
-        // linkSystemLibrary("json-c") -I from pkg-config.
+        // C lib above.
         exe_mod.addIncludePath(b.path("src"));
     }
 
