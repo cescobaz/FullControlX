@@ -1,37 +1,37 @@
 # fcxd exits on any bad request
 
-## Problem
+## Status
 
-One malformed or unknown request makes fcxd quit. The web app then talks to a
-dead process.
+**fcxd side: fixed.** **Web side: open.**
 
-- `Runner.handle` (`fcxd/src/Runner.zig:44-47`) uses `try` on parsing,
-  `Request.fromJson` and the handler. Any error (`UnknownCommand`,
-  `InvalidParams`, `InvalidRequest`, malformed JSON) leaves `handle` early.
-  Requests later in the same chunk are dropped too.
-- Linux: `fcxd/src/main.zig:35-37` catches that error and calls
-  `std.process.exit(1)`.
-- macOS: `fcx_runner_handle` returns -1 (`fcxd/src/RunnerC.zig:46`) and
-  `fcxd/src/mac/main.m` stops the run loop and exits.
-- Web: `FullControlX.Driver` only logs `{:exit_status, status}`
-  (`fcx-web/lib/fullcontrol_x/driver.ex`). It keeps the dead port, so every
-  later `GenServer.call` hangs until it times out.
+## Fixed in fcxd
 
-## Reproduce
+A bad request no longer stops fcxd:
+
+- `JsonParser.parse` returns `[]?std.json.Value`. A frame that is not valid
+  JSON gives `null` and is consumed, so the frames after it still parse. Only
+  out-of-memory is an error.
+- `Runner.handle` answers a rejected request that has a valid id with
+  `{"id":N,"error":"unknown command" | "invalid params" | "invalid request"}`.
+  Malformed JSON and requests without a valid id are logged to stderr and
+  skipped.
+- `main.zig` still exits on an error from `Runner.handle`, but that is now only
+  out-of-memory.
+
+Check:
 
 ```sh
-printf '[1,"system_info"]\0[4,"nope"]\0[5,"system_info"]\0' | zig-out/bin/FullControlX
+printf '[1,"system_info"]\0[2,"nope"]\0[3 4]\0[4,"system_info"]\0' | zig-out/bin/FullControlX
 ```
 
-Request 1 answers. fcxd logs `runner handle error: error.UnknownCommand` and
-exits with 1. Request 5 never answers.
+Requests 1, 2 (`"unknown command"`) and 4 answer; fcxd exits with 0 at the end
+of input.
 
-## Fix
+## Still open: web side
 
-- In `Runner.handle`, catch errors per request. Reply with
-  `Response.failure(id, "...")` when the id is known, log and skip otherwise,
-  then go on with the next request.
-- Exit only on real I/O errors, or on malformed JSON that leaves the parser in
-  a broken state.
-- In the Driver, restart fcxd (or crash the GenServer and let the supervisor
-  restart it) on `exit_status`, and reply with an error to all pending callers.
+If fcxd does exit (out-of-memory, a crash, or killed), `FullControlX.Driver`
+only logs `{:exit_status, status}` (`fcx-web/lib/fullcontrol_x/driver.ex`). It
+keeps the dead port, so every later `GenServer.call` hangs until it times out.
+
+Fix: on `exit_status`, reply with an error to all pending callers, then restart
+fcxd (or crash the GenServer and let the supervisor restart it).

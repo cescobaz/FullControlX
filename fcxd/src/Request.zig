@@ -79,6 +79,25 @@ pub fn fromJson(value: std.json.Value) Error!Request {
     return .{ .id = id, .payload = payload };
 }
 
+/// The request id of a raw `[id, cmd, ...]` value, if it has a valid one. Lets
+/// the caller answer a request that fromJson() rejected.
+pub fn idOf(value: std.json.Value) ?u32 {
+    if (value != .array or value.array.items.len == 0) return null;
+    return switch (value.array.items[0]) {
+        .integer => |n| std.math.cast(u32, n),
+        else => null,
+    };
+}
+
+/// Message for the "error" field of the response to a rejected request.
+pub fn errorMessage(err: Error) []const u8 {
+    return switch (err) {
+        Error.InvalidRequest => "invalid request",
+        Error.UnknownCommand => "unknown command",
+        Error.InvalidParams => "invalid params",
+    };
+}
+
 /// Fill struct `T` from the params slice, one field per element in order.
 fn parseStruct(comptime T: type, params: []const std.json.Value) Error!T {
     const info = @typeInfo(T).@"struct";
@@ -184,6 +203,16 @@ test "fromJson rejects unknown command" {
     defer arena.deinit();
     const v = try jsonArray(arena.allocator(), &.{ .{ .integer = 1 }, .{ .string = "fly_to_moon" } });
     try std.testing.expectError(Error.UnknownCommand, Request.fromJson(v));
+}
+
+test "idOf finds the id of a rejected request" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const v = try jsonArray(arena.allocator(), &.{ .{ .integer = 9 }, .{ .string = "fly_to_moon" } });
+    try std.testing.expectEqual(@as(?u32, 9), Request.idOf(v));
+    try std.testing.expectEqual(@as(?u32, null), Request.idOf(.{ .integer = 7 }));
+    const no_id = try jsonArray(arena.allocator(), &.{ .null, .{ .string = "system_info" } });
+    try std.testing.expectEqual(@as(?u32, null), Request.idOf(no_id));
 }
 
 test "fromJson rejects bad envelope" {
