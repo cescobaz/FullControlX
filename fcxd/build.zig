@@ -50,7 +50,7 @@ pub fn build(b: *std.Build) void {
 
     // FCX_LOG_LEVEL: 4 (debug) in Debug builds, 3 (info) otherwise. logger.h has no
     // default, so leaving it undefined would disable all logging.
-    const log_level = if (optimize == .Debug) "4" else "3";
+    const log_level = if (optimize == .debug) "4" else "3";
 
     const lib_mod = b.createModule(.{
         .target = target,
@@ -125,6 +125,21 @@ pub fn build(b: *std.Build) void {
     });
     exe_mod.addCMacro("FCX_LOG_LEVEL", log_level);
     exe_mod.linkLibrary(lib);
+
+    // The C headers the Zig sources need (src/c.h), translated into a "c" module
+    // that they @import("c"). Zig 0.17 removed @cImport, so this replaces it. The
+    // fcx_* symbols resolve at the final link against the C lib above.
+    const c_headers = b.addTranslateC(.{
+        .root_source_file = b.path("src/c.h"),
+        .target = target,
+        .optimize = optimize,
+    });
+    c_headers.addIncludePath(b.path("src"));
+    if (!is_darwin) c_headers.defineCMacro("_DEFAULT_SOURCE", null);
+    if (sdk_frameworks) |p| c_headers.addSystemFrameworkPath(p);
+    if (sdk_include) |p| c_headers.addSystemIncludePath(p);
+    const c_mod = c_headers.createModule();
+
     if (is_darwin) {
         if (sdk_frameworks) |p| exe_mod.addSystemFrameworkPath(p);
         if (sdk_include) |p| exe_mod.addSystemIncludePath(p);
@@ -134,17 +149,14 @@ pub fn build(b: *std.Build) void {
         exe_mod.addCSourceFile(.{ .file = b.path("src/mac/main.m"), .flags = cflags });
 
         // Zig request pipeline as a static library, called from main.m via its
-        // C ABI (RunnerC.zig / fcx_runner.h). It @cImports fcx_mouse.h, so it
-        // needs src/ and the SDK headers; the fcx_mouse_* symbols it references
-        // resolve at the final link against the C lib above.
+        // C ABI (RunnerC.zig / fcx_runner.h). It imports the "c" module.
         const runner_mod = b.createModule(.{
             .root_source_file = b.path("src/RunnerC.zig"),
             .target = target,
             .optimize = optimize,
             .link_libc = true,
         });
-        if (sdk_include) |p| runner_mod.addSystemIncludePath(p);
-        runner_mod.addIncludePath(b.path("src"));
+        runner_mod.addImport("c", c_mod);
         const runner_lib = b.addLibrary(.{
             .name = "fcx_runner",
             .root_module = runner_mod,
@@ -154,10 +166,8 @@ pub fn build(b: *std.Build) void {
     } else {
         exe_mod.linkSystemLibrary("keymap", .{});
         exe_mod.linkSystemLibrary("kbdfile", .{});
-        // main.zig (and the Runner it imports) @cImports fcx_mouse.h /
-        // fcx_keyboard.h; the fcx_* symbols resolve at the final link against the
-        // C lib above.
-        exe_mod.addIncludePath(b.path("src"));
+        // main.zig (and the Runner it imports) import the "c" module.
+        exe_mod.addImport("c", c_mod);
     }
 
     const exe = b.addExecutable(.{
@@ -168,9 +178,7 @@ pub fn build(b: *std.Build) void {
 
     const run_cmd = b.addRunArtifact(exe);
     run_cmd.step.dependOn(b.getInstallStep());
-    if (b.args) |args| {
-        run_cmd.addArgs(args);
-    }
+    run_cmd.addPassthruArgs();
     const run_step = b.step("run", "Run the app");
     run_step.dependOn(&run_cmd.step);
 }

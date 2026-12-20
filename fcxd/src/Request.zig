@@ -81,11 +81,11 @@ pub fn fromJson(value: std.json.Value) Error!Request {
 
 /// Fill struct `T` from the params slice, one field per element in order.
 fn parseStruct(comptime T: type, params: []const std.json.Value) Error!T {
-    const fields = @typeInfo(T).@"struct".fields;
-    if (params.len != fields.len) return Error.InvalidParams;
+    const info = @typeInfo(T).@"struct";
+    if (params.len != info.field_names.len) return Error.InvalidParams;
     var out: T = undefined;
-    inline for (fields, 0..) |f, i| {
-        @field(out, f.name) = try coerce(f.type, params[i]);
+    inline for (info.field_names, info.field_types, 0..) |name, ftype, i| {
+        @field(out, name) = try coerce(ftype, params[i]);
     }
     return out;
 }

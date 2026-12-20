@@ -7,10 +7,7 @@
 const std = @import("std");
 const Runner = @import("Runner.zig");
 
-const c = @cImport({
-    @cInclude("unistd.h");
-    @cInclude("fcx_app.h");
-});
+const c = @import("c");
 
 /// Runner write callback: ctx points at the output fd.
 fn writeResponse(ctx: *anyopaque, bytes: []const u8) void {
@@ -18,9 +15,10 @@ fn writeResponse(ctx: *anyopaque, bytes: []const u8) void {
     _ = c.write(fd.*, bytes.ptr, bytes.len);
 }
 
-pub fn main() !void {
-    const argc: c_int = @intCast(std.os.argv.len);
-    const argv: [*c][*c]u8 = @ptrCast(std.os.argv.ptr);
+pub fn main(init: std.process.Init.Minimal) !void {
+    const args = init.args.vector;
+    const argc: c_int = @intCast(args.len);
+    const argv: [*c][*c]u8 = @ptrCast(@constCast(args.ptr));
     const app = c.fcx_app_init(argc, argv) orelse return error.AppInitFailed;
     defer c.fcx_app_free(app);
 

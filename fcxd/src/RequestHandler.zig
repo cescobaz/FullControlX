@@ -2,11 +2,7 @@ const std = @import("std");
 const Request = @import("Request.zig");
 const Response = @import("Response.zig");
 
-const c = @cImport({
-    @cInclude("fcx_mouse.h");
-    @cInclude("fcx_keyboard.h");
-    @cInclude("fcx_system.h");
-});
+const c = @import("c");
 
 const RequestHandler = @This();
 
@@ -47,12 +43,12 @@ pub fn handle(self: *RequestHandler, allocator: std.mem.Allocator, request: Requ
 
         // Keyboard
         .keyboard_type_text => |p| {
-            const text = try allocator.dupeZ(u8, p.text);
+            const text = try allocator.dupeSentinel(u8, p.text, 0);
             if (c.fcx_keyboard_type_text(keyboard, text.ptr) != 0)
                 return Response.failure(id, "keyboard_type_text failed");
         },
         .keyboard_type_symbol => |p| {
-            const symbol = try allocator.dupeZ(u8, p.symbol);
+            const symbol = try allocator.dupeSentinel(u8, p.symbol, 0);
             if (c.fcx_keyboard_type_symbol(keyboard, symbol.ptr) != 0)
                 return Response.failure(id, "keyboard_type_symbol failed");
         },
