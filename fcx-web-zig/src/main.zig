@@ -11,6 +11,8 @@
 //!
 //! Any other path, a wrong password included, is a plain 404. The password
 //! comes from --password, else $FCX_PASSWORD, else is generated at start.
+//! Host and port likewise: --host, else $FCX_HOST, else 127.0.0.1;
+//! --port, else $FCX_PORT, else 4043.
 //!
 //! One fcxd instance (App) is shared by all connections; see App.zig and
 //! FifoMutex.zig for how access is serialized.
@@ -37,13 +39,17 @@ const read_buffer_len = 64 * 1024;
 const write_buffer_len = 16 * 1024;
 
 const password_env = "FCX_PASSWORD";
+const host_env = "FCX_HOST";
+const port_env = "FCX_PORT";
 
 const usage =
     \\Usage: fcx-web-zig [--host ADDR] [--port PORT] [--password PW]
     \\
-    \\  -H, --host ADDR      address to listen on (default 127.0.0.1;
-    \\                       0.0.0.0 to accept other devices on the network)
-    \\  -p, --port PORT      port to listen on (default 4043)
+    \\  -H, --host ADDR      address to listen on (0.0.0.0 to accept other
+    \\                       devices on the network). Default: $FCX_HOST,
+    \\                       else 127.0.0.1.
+    \\  -p, --port PORT      port to listen on. Default: $FCX_PORT,
+    \\                       else 4043.
     \\  -P, --password PW    URL password: routes are /PW/info and /PW/ws.
     \\                       Letters, digits and - . _ ~ only. Default:
     \\                       $FCX_PASSWORD, else a random one, printed
@@ -52,8 +58,8 @@ const usage =
 ;
 
 const Options = struct {
-    host: []const u8 = default_host,
-    port: u16 = default_port,
+    host: ?[]const u8 = null,
+    port: ?u16 = null,
     password: ?[]const u8 = null,
 };
 
@@ -94,6 +100,15 @@ pub fn main(init: std.process.Init) !void {
         std.process.exit(if (err == error.Help) 0 else 2);
     };
 
+    const host: []const u8 = opts.host orelse init.environ_map.get(host_env) orelse default_host;
+    const port: u16 = opts.port orelse if (init.environ_map.get(port_env)) |text|
+        std.fmt.parseInt(u16, text, 10) catch {
+            log.err("invalid ${s}: {s}", .{ port_env, text });
+            std.process.exit(2);
+        }
+    else
+        default_port;
+
     var generated: [Password.generated_len]u8 = undefined;
     const password = if (opts.password orelse init.environ_map.get(password_env)) |text|
         Password.fromText(text) catch {
@@ -108,16 +123,16 @@ pub fn main(init: std.process.Init) !void {
     defer app.deinit();
     const ctx: Ctx = .{ .app = &app, .io = io, .gpa = gpa, .password = &password };
 
-    const address = net.IpAddress.parse(opts.host, opts.port) catch {
-        log.err("invalid host address: {s}", .{opts.host});
+    const address = net.IpAddress.parse(host, port) catch {
+        log.err("invalid host address: {s}", .{host});
         std.process.exit(2);
     };
     var server = try address.listen(io, .{ .reuse_address = true });
     defer server.deinit(io);
-    log.info("listening on {s}:{d}", .{ opts.host, opts.port });
-    log.info("web UI:    http://{s}:{d}/{s}/", .{ opts.host, opts.port, password.text });
-    log.info("info:      http://{s}:{d}/{s}/info", .{ opts.host, opts.port, password.text });
-    log.info("websocket: ws://{s}:{d}/{s}/ws", .{ opts.host, opts.port, password.text });
+    log.info("listening on {s}:{d}", .{ host, port });
+    log.info("web UI:    http://{s}:{d}/{s}/", .{ host, port, password.text });
+    log.info("info:      http://{s}:{d}/{s}/info", .{ host, port, password.text });
+    log.info("websocket: ws://{s}:{d}/{s}/ws", .{ host, port, password.text });
 
     var group: Io.Group = .init;
     defer group.cancel(io);
@@ -322,12 +337,12 @@ test {
 
 test "parseArgs" {
     const d = try parseArgs(&.{"fcx-web-zig"});
-    try std.testing.expectEqualStrings(default_host, d.host);
-    try std.testing.expectEqual(default_port, d.port);
+    try std.testing.expect(d.host == null);
+    try std.testing.expect(d.port == null);
 
     const o = try parseArgs(&.{ "fcx-web-zig", "-H", "0.0.0.0", "--port", "9000" });
-    try std.testing.expectEqualStrings("0.0.0.0", o.host);
-    try std.testing.expectEqual(@as(u16, 9000), o.port);
+    try std.testing.expectEqualStrings("0.0.0.0", o.host.?);
+    try std.testing.expectEqual(@as(u16, 9000), o.port.?);
     try std.testing.expect(o.password == null);
 
     const pw = try parseArgs(&.{ "fcx-web-zig", "--password", "abc" });

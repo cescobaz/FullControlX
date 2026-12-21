@@ -7,6 +7,7 @@ library (the `fcxd` module from `../fcxd`), so there is no fcxd child process.
 zig build                    # -> zig-out/bin/fcx-web-zig, web UI embedded
 zig build -Dui=false         # no web UI: no Node.js/pnpm needed
 zig build run -- -p 4043     # --host 0.0.0.0 to accept other devices
+                             # or set $FCX_HOST / $FCX_PORT (flags win)
 zig build test               # Zig tests + UI type check + UI tests
 ```
 
