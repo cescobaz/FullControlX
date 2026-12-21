@@ -52,6 +52,11 @@ pub fn handle(self: *RequestHandler, allocator: std.mem.Allocator, request: Requ
             if (c.fcx_keyboard_type_symbol(keyboard, symbol.ptr) != 0)
                 return Response.failure(id, "keyboard_type_symbol failed");
         },
+        .keyboard_set_layout => |p| {
+            const layout = try allocator.dupeSentinel(u8, p.layout, 0);
+            if (c.fcx_keyboard_set_layout(keyboard, layout.ptr) != 0)
+                return Response.failure(id, "keyboard_set_layout failed");
+        },
 
         // System
         .system_info => return systemInfo(allocator, id),

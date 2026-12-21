@@ -25,8 +25,8 @@ It works on Linux and macOS; Windows support is in progress.
 
 * [Zig](https://ziglang.org/) 0.17
 * [Elixir](https://elixir-lang.org/) 1.14 or newer, with Erlang/OTP
-* Linux: the `keymap` and `kbdfile` libraries (package `kbd`), and write
-  access to `/dev/uinput`
+* Linux: `libxkbcommon` and `xkeyboard-config`, and write access to
+  `/dev/uinput`
 
 No other C libraries are needed: `fcxd` has no json-c dependency any more.
 

@@ -1,115 +1,53 @@
 #include "../fcx_keyboard.h"
 #include "../logger.h"
 #include "fcx_keyboard_map.h"
-#include <ctype.h>
+#include "fcx_xkb_table.h"
 #include <fcntl.h>
-#include <kbdfile.h>
-#include <keymap/common.h>
-#include <keymap/context.h>
-#include <keymap/dump.h>
-#include <keymap/kmap.h>
-#include <limits.h>
 #include <linux/input-event-codes.h>
-#include <linux/kd.h>
 #include <linux/uinput.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <xkbcommon/xkbcommon.h>
 
+// Characters are typed by looking them up in an xkb layout (libxkbcommon +
+// xkeyboard-config): the layout must match the one the desktop or console
+// uses, since the uinput device sends key codes, not characters.
 struct fcx_keyboard {
-  struct kbdfile_ctx *kfctx;
-  struct lk_ctx *lkctx;
+  struct xkb_context *xkb;
+  struct fcx_xkb_table *table; // NULL when no layout could be loaded
   struct uinput_setup usetup;
   int fd;
 };
 
-// copied from https://github.com/legionus/kbd/blob/master/src/loadkeys.c
-// #define DATADIR "/usr/lib/kbd"
-// example /usr/share/kbd/keymaps/i386/qwerty/us.map.gz
-#define DATADIR "/usr/share/kbd"
-#define KEYMAPDIR "keymaps"
-/*
- * Default keymap, and where the kernel copy of it lives.
- */
-#ifdef __sparc__
-#define DEFMAP "sunkeymap.map"
-#define KERNDIR "/usr/src/linux/drivers/sbus/char"
-#else
-#define DEFMAP "defkeymap.map"
-#define KERNDIR "/usr/src/linux/drivers/tty/vt"
-#endif
-static const char *const dirpath1[] = {"", DATADIR "/" KEYMAPDIR "/**",
-                                       KERNDIR "/", NULL};
-static const char *const suffixes[] = {"", ".kmap", ".map", NULL};
-
-int fcx_load_keymap(struct fcx_keyboard *keyboard, const char *keymap_name) {
-  struct kbdfile_ctx *file_ctx = kbdfile_context_new();
-  struct kbdfile *fp = kbdfile_new(file_ctx);
-  int rc;
-  if (keymap_name == NULL) {
-    rc = kbdfile_find(DEFMAP, dirpath1, suffixes, fp);
-  } else {
-    rc = kbdfile_find(keymap_name, dirpath1, suffixes, fp);
-  }
-  if (rc != 0) {
-    kbdfile_free(fp);
-    kbdfile_context_free(file_ctx);
-    return rc;
-  }
-  struct lk_ctx *ctx = lk_init();
-  // lk_set_parser_flags(ctx, LK_FLAG_CLEAR_COMPOSE);
-  lk_set_parser_flags(ctx, LK_FLAG_PREFER_UNICODE);
-  rc = lk_parse_keymap(ctx, fp);
-  kbdfile_free(fp);
-
-  keyboard->kfctx = file_ctx;
-  keyboard->lkctx = ctx;
-  return rc;
-}
-
-struct kbentry _fcx_keyboard_kbentry_from_unicode(fcx_keyboard_t *kb,
-                                                  int unicode) {
-  struct kbentry kbe = {0, 0, USHRT_MAX};
-  struct lk_ctx *ctx = ((struct fcx_keyboard *)kb)->lkctx;
-  for (int table = 0; table <= 256; table++) {
-    if (!lk_map_exists(ctx, table)) {
-      FCX_LOG_DEBUG("fcx_keyboard map not exists %d", table);
-      continue;
-    }
-    int totalKeys = lk_get_keys_total(ctx, table);
-    for (int keycode = 0; keycode < 256; keycode++) {
-      if (!lk_key_exists(ctx, table, keycode)) {
-        FCX_LOG_DEBUG("fcx_keyboard keycode not exists %d %d", table, keycode);
-        continue;
-      }
-      int value = lk_get_key(ctx, table, keycode);
-      if (value < 0 || value >= USHRT_MAX) {
-        continue;
-      }
-      if (value == unicode) {
-        kbe.kb_table = table;
-        kbe.kb_index = keycode;
-        kbe.kb_value = value;
-        FCX_LOG_DEBUG(
-            "_fcx_keyboard_kbentry_from_unicode %C -> {%d, %d, %d (%C)}",
-            unicode, table, keycode, value, value);
-        return kbe;
-      }
-    }
-  }
-  return kbe;
-}
-
-void fcx_free_keymap(fcx_keyboard_t *keyboard) {
+int fcx_keyboard_set_layout(fcx_keyboard_t *keyboard, const char *layout) {
   struct fcx_keyboard *kb = keyboard;
-  lk_free(kb->lkctx);
-  kbdfile_context_free(kb->kfctx);
+  if (!kb || !layout)
+    return 1;
+  struct fcx_xkb_table *table = fcx_xkb_table_new(kb->xkb, layout);
+  if (!table) {
+    FCX_LOG_ERR("fcx_keyboard_set_layout: cannot load layout %s", layout);
+    return 1;
+  }
+  fcx_xkb_table_free(kb->table);
+  kb->table = table;
+  FCX_LOG_INFO("fcx_keyboard layout %s (%u characters)", layout,
+               fcx_xkb_table_len(table));
+  return 0;
 }
 
 fcx_keyboard_t *fcx_keyboard_create(const char *keymap_name) {
-  struct fcx_keyboard *keyboard = malloc(sizeof(struct fcx_keyboard));
-  fcx_load_keymap(keyboard, keymap_name);
+  struct fcx_keyboard *keyboard = calloc(1, sizeof(struct fcx_keyboard));
+  if (!keyboard)
+    return NULL;
+  keyboard->xkb = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
+  if (!keyboard->xkb) {
+    FCX_LOG_ERR("fcx_keyboard_create: xkb_context_new failed");
+  } else if (keymap_name) {
+    fcx_keyboard_set_layout(keyboard, keymap_name);
+  }
   keyboard->fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
 
   ioctl(keyboard->fd, UI_SET_EVBIT, EV_KEY);
@@ -133,7 +71,9 @@ void fcx_keyboard_free(fcx_keyboard_t *keyboard) {
   struct fcx_keyboard *kb = keyboard;
   ioctl(kb->fd, UI_DEV_DESTROY);
   close(kb->fd);
-  fcx_free_keymap(keyboard);
+  fcx_xkb_table_free(kb->table);
+  if (kb->xkb)
+    xkb_context_unref(kb->xkb);
   free(kb);
 }
 
@@ -163,70 +103,85 @@ int fcx_keyboard_type_keycode(fcx_keyboard_t *keyboard, int keycode) {
   fcx_keyboard_type_keycode_up(keyboard, keycode);
   return 0;
 }
+// Decodes one UTF-8 code point from `s` into `*cp` and returns its length
+// in bytes, or 0 for an invalid sequence.
+static int utf8_decode(const unsigned char *s, uint32_t *cp) {
+  if (s[0] < 0x80) {
+    *cp = s[0];
+    return 1;
+  }
+  int len;
+  uint32_t c, min;
+  if ((s[0] & 0xE0) == 0xC0) {
+    len = 2, c = s[0] & 0x1F, min = 0x80;
+  } else if ((s[0] & 0xF0) == 0xE0) {
+    len = 3, c = s[0] & 0x0F, min = 0x800;
+  } else if ((s[0] & 0xF8) == 0xF0) {
+    len = 4, c = s[0] & 0x07, min = 0x10000;
+  } else {
+    return 0;
+  }
+  for (int i = 1; i < len; i++) {
+    if ((s[i] & 0xC0) != 0x80)
+      return 0;
+    c = (c << 6) | (s[i] & 0x3F);
+  }
+  if (c < min || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF))
+    return 0;
+  *cp = c;
+  return len;
+}
+
+static void _fcx_keyboard_type_key(fcx_keyboard_t *keyboard,
+                                   const struct fcx_xkb_key *key) {
+  if (key->shift)
+    fcx_keyboard_type_keycode_down(keyboard, KEY_LEFTSHIFT);
+  if (key->altgr)
+    fcx_keyboard_type_keycode_down(keyboard, KEY_RIGHTALT);
+  fcx_keyboard_type_keycode(keyboard, key->keycode);
+  if (key->altgr)
+    fcx_keyboard_type_keycode_up(keyboard, KEY_RIGHTALT);
+  if (key->shift)
+    fcx_keyboard_type_keycode_up(keyboard, KEY_LEFTSHIFT);
+}
+
+// Types every character the layout has a key for. Returns 1 when some were
+// skipped (not on the layout, or invalid UTF-8): the rest is still typed.
 int fcx_keyboard_type_text(fcx_keyboard_t *keyboard, const char *text) {
   struct fcx_keyboard *kb = keyboard;
-  int len = strlen(text);
-  char ksym[4] = {0, 0, 0, 0};
-  for (int i = 0; i < len; i++) {
-    ksym[0] = text[i];
-    // int ucode = lk_ksym_to_unicode(kb->lkctx, ksym);
-    int unicode = text[i];
-    if (unicode <= 0) {
-      FCX_LOG_ERR("lk_ksym_to_unicode returns %d, skip", unicode);
+  if (!kb || !text)
+    return 1;
+  const unsigned char *s = (const unsigned char *)text;
+  int skipped = 0;
+  while (*s) {
+    uint32_t cp;
+    int len = utf8_decode(s, &cp);
+    if (len == 0) {
+      FCX_LOG_ERR("fcx_keyboard_type_text: invalid UTF-8, skip a byte");
+      skipped = 1;
+      s++;
       continue;
     }
-    struct kbentry kbe = _fcx_keyboard_kbentry_from_unicode(keyboard, unicode);
-    if (kbe.kb_value == USHRT_MAX) {
-      /* as `man keymaps` says at the end of chapeter 'COMPLETE KEYCODE
-       * DEFINITION': 'a-z' and 'A-Z' could have implicit meaning. Lets
-       * implement it.
-       */
-      if (unicode >= 'A' && unicode <= 'Z') {
-        unicode = tolower(unicode);
-        kbe = _fcx_keyboard_kbentry_from_unicode(keyboard, unicode);
-        kbe.kb_table = K_SHIFTTAB;
-      } else if (unicode >= 'a' && unicode <= 'z') {
-        unicode = toupper(unicode);
-        kbe = _fcx_keyboard_kbentry_from_unicode(keyboard, unicode);
-        kbe.kb_table = K_SHIFTTAB;
-      }
-      if (kbe.kb_value == USHRT_MAX) {
-        fprintf(
-            stderr,
-            "[error] _fcx_keyboard_kbentry_from_unicode unicode %C (%d) not "
-            "found, skip\n",
-            unicode, unicode);
-        continue;
-      }
+    s += len;
+    // Enter and Tab are keys, not characters, in every layout.
+    if (cp == '\n' || cp == '\r') {
+      fcx_keyboard_type_keycode(keyboard, KEY_ENTER);
+      continue;
     }
-    switch (kbe.kb_table) {
-    case K_NORMTAB:
-      fcx_keyboard_type_keycode(keyboard, kbe.kb_index);
-      break;
-    case K_SHIFTTAB: {
-      fcx_keyboard_type_keycode_down(keyboard, KEY_LEFTSHIFT);
-      fcx_keyboard_type_keycode(keyboard, kbe.kb_index);
-      fcx_keyboard_type_keycode_up(keyboard, KEY_LEFTSHIFT);
-    } break;
-    case K_ALTTAB: {
-      fcx_keyboard_type_keycode_down(keyboard, KEY_LEFTALT);
-      fcx_keyboard_type_keycode(keyboard, kbe.kb_index);
-      fcx_keyboard_type_keycode_up(keyboard, KEY_LEFTALT);
-    } break;
-    case K_ALTSHIFTTAB: {
-      fcx_keyboard_type_keycode_down(keyboard, KEY_LEFTSHIFT);
-      fcx_keyboard_type_keycode_down(keyboard, KEY_LEFTALT);
-      fcx_keyboard_type_keycode(keyboard, kbe.kb_index);
-      fcx_keyboard_type_keycode_up(keyboard, KEY_LEFTALT);
-      fcx_keyboard_type_keycode_up(keyboard, KEY_LEFTSHIFT);
-    } break;
-    default:
-      FCX_LOG_ERR("fcx_keyboard unknown kb_table %d", kbe.kb_table);
-      break;
+    if (cp == '\t') {
+      fcx_keyboard_type_keycode(keyboard, KEY_TAB);
+      continue;
     }
+    const struct fcx_xkb_key *key = fcx_xkb_table_find(kb->table, cp);
+    if (!key) {
+      FCX_LOG_ERR("fcx_keyboard_type_text: U+%04X not on the layout, skip",
+                  (unsigned)cp);
+      skipped = 1;
+      continue;
+    }
+    _fcx_keyboard_type_key(keyboard, key);
   }
-
-  return 0;
+  return skipped;
 }
 
 int fcx_keyboard_type_symbol(fcx_keyboard_t *keyboard, const char *symbol) {

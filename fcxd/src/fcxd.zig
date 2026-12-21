@@ -49,4 +49,5 @@ pub const Devices = struct {
 
 test {
     std.testing.refAllDecls(@This());
+    if (@import("builtin").os.tag == .linux) _ = @import("linux/xkb_table_test.zig");
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { FcxClient, type Status, wsUrlFor } from './fcx'
 import { Icon, type IconName } from './Icon'
+import { syncLayoutOnConnect } from './layout'
 import { InfoPage } from './pages/Info'
 import { KeyboardPage } from './pages/Keyboard'
 import { ToolsPage } from './pages/Tools'
@@ -8,6 +9,7 @@ import { TrackpadPage } from './pages/Trackpad'
 
 // One connection for the whole app, opened at load.
 const client = new FcxClient(wsUrlFor(location))
+syncLayoutOnConnect(client)
 
 type Route = 'keyboard' | 'trackpad' | 'tools' | 'info'
 

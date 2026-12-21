@@ -50,6 +50,15 @@ digests in constant time.
   requests separated by NUL; the trailing NUL is optional. Every response
   comes back as its own text message, without the NUL.
 
+## Keyboard layout
+
+Text is typed with an xkb layout that must match the computer's (see
+`../fcxd/README.md`). The server starts with `us`; the Keyboard page has a
+layout field that sends `keyboard_set_layout`. The phone saves the layout
+and sends it again each time it connects, since the server does not keep it
+across restarts. There is one fcxd for all connections, so the layout is the
+same for every client.
+
 ## Concurrency
 
 There is one fcxd instance (devices + Runner) for the whole server

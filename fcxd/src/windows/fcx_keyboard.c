@@ -22,3 +22,9 @@ int fcx_keyboard_type_symbol(fcx_keyboard_t *keyboard, const char *symbol) {
   (void)symbol;
   return 1;
 }
+
+int fcx_keyboard_set_layout(fcx_keyboard_t *keyboard, const char *layout) {
+  (void)keyboard;
+  (void)layout;
+  return 1;
+}

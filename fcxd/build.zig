@@ -65,7 +65,7 @@ pub fn build(b: *std.Build) void {
     // on the static-library module bakes the system .so files into libFullControlX_s.a
     // as archive members, which the final link then rejects ("neither ET_REL nor LLVM
     // bitcode"). The lib's sources still compile because all required headers
-    // (keymap, kbdfile) live under the default /usr/include search path.
+    // (xkbcommon) live under the default /usr/include search path.
     //
     // fcx_apps (ui_apps / apps_observe) is a future feature: its sources
     // (fcx_apps.h, mac/fcx_apps.m, linux/fcx_apps.c) are kept but not built.
@@ -114,6 +114,7 @@ pub fn build(b: *std.Build) void {
                 "fcx_mouse.c",
                 "fcx_system.c",
                 "fcx_keyboard_map.c",
+                "fcx_xkb_table.c",
                 "fcx_keyboard.c",
             },
             .flags = cflags,
@@ -179,8 +180,7 @@ pub fn build(b: *std.Build) void {
         fcxd_mod.linkSystemLibrary("user32", .{});
         fcxd_mod.linkSystemLibrary("advapi32", .{});
     } else {
-        fcxd_mod.linkSystemLibrary("keymap", .{});
-        fcxd_mod.linkSystemLibrary("kbdfile", .{});
+        fcxd_mod.linkSystemLibrary("xkbcommon", .{});
     }
 
     // `zig build test`: unit tests of the Zig pipeline, through the module.
@@ -218,8 +218,7 @@ pub fn build(b: *std.Build) void {
         exe_mod.linkSystemLibrary("advapi32", .{});
         exe_mod.addImport("c", c_mod);
     } else {
-        exe_mod.linkSystemLibrary("keymap", .{});
-        exe_mod.linkSystemLibrary("kbdfile", .{});
+        exe_mod.linkSystemLibrary("xkbcommon", .{});
         // main.zig (and the Runner it imports) import the "c" module.
         exe_mod.addImport("c", c_mod);
     }

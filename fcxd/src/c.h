@@ -7,3 +7,9 @@
 #include "fcx_keyboard.h"
 #include "fcx_mouse.h"
 #include "fcx_system.h"
+
+#ifdef __linux__
+#include "linux/fcx_xkb_table.h"
+#include <linux/input-event-codes.h>
+#include <xkbcommon/xkbcommon.h>
+#endif

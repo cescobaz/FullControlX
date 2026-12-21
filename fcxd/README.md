@@ -44,7 +44,19 @@ Commands (see `Request.Cmd` and `Request.Payload` in
 | `mouse_right_click`, `mouse_double_click` | none |
 | `keyboard_type_text` | `text` (string, UTF-8) |
 | `keyboard_type_symbol` | `symbol` (string: a key name such as `left`, `volumeup`, `playpause`) |
+| `keyboard_set_layout` | `layout` (string: an xkb layout, `it`, or `layout(variant)`, `de(nodeadkeys)`) |
 | `system_info` | none |
+
+**Keyboard layout (Linux).** The virtual keyboard sends key codes; the
+desktop or console turns them back into characters with *its* layout. So
+fcxd must know that layout to pick the right keys: it reads it from
+libxkbcommon and xkeyboard-config, starting with `us`, and
+`keyboard_set_layout` changes it for every client (it is not saved). An
+unknown layout fails and keeps the old one. `keyboard_type_text` types every
+character the layout has a key for (with Shift and/or AltGr) and fails if it
+had to skip some: characters that need dead keys or Compose, for example
+`é` on `us`. On macOS and Windows, `keyboard_set_layout` always fails: macOS
+follows the system's input source.
 
 `ui_apps`, `apps_observe` and `ignore_all` are accepted but answer
 `"command not implemented"`: listing apps is a future feature (see the note
@@ -82,7 +94,7 @@ One JSON object per request, followed by a NUL byte:
 ### Requirements
 
 * [Zig](https://ziglang.org/) 0.17
-* Linux: the `keymap` and `kbdfile` libraries (package `kbd`)
+* Linux: `libxkbcommon` and `xkeyboard-config` (Arch: packages of the same names)
 * macOS: minimum deployment target 10.11 (set by `build.zig`)
 * Windows: nothing; cross-compile it (see below)
 
@@ -111,9 +123,7 @@ Output: `zig-out/bin/FullControlX.exe`.
 ### Tests
 
 ```sh
-zig test src/JsonParser.zig
-zig test src/Request.zig
-zig test src/Response.zig
+zig build test    # every Zig test, plus the xkb layout tables on Linux
 ```
 
 `test.sh` and `test/test.input` are out of date (see

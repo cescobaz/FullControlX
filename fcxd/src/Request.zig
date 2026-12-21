@@ -21,6 +21,7 @@ pub const Cmd = enum {
     mouse_scroll_wheel,
     keyboard_type_text,
     keyboard_type_symbol,
+    keyboard_set_layout,
     system_info,
     ui_apps,
     apps_observe,
@@ -30,6 +31,8 @@ pub const Cmd = enum {
 const XY = struct { x: i32, y: i32 };
 const Text = struct { text: []const u8 };
 const Symbol = struct { symbol: []const u8 };
+/// xkb "layout" or "layout(variant)", e.g. "it", "de(nodeadkeys)".
+const Layout = struct { layout: []const u8 };
 const None = struct {};
 
 /// Typed params per command. `union(Cmd)` means the compiler requires one
@@ -45,6 +48,7 @@ pub const Payload = union(Cmd) {
     mouse_scroll_wheel: XY,
     keyboard_type_text: Text,
     keyboard_type_symbol: Symbol,
+    keyboard_set_layout: Layout,
     system_info: None,
     ui_apps: None,
     apps_observe: None,
@@ -169,6 +173,19 @@ test "fromJson keyboard_type_text gives typed string" {
 
     const req = try Request.fromJson(v);
     try std.testing.expectEqualStrings("ciao", req.payload.keyboard_type_text.text);
+}
+
+test "fromJson keyboard_set_layout gives the layout" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const v = try jsonArray(arena.allocator(), &.{
+        .{ .integer = 2 },
+        .{ .string = "keyboard_set_layout" },
+        .{ .string = "de(nodeadkeys)" },
+    });
+
+    const req = try Request.fromJson(v);
+    try std.testing.expectEqualStrings("de(nodeadkeys)", req.payload.keyboard_set_layout.layout);
 }
 
 test "fromJson no-param command" {

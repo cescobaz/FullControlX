@@ -37,6 +37,13 @@
     @apply h-40 px-3 py-2 bg-neutral-900 rounded-none border border-divider select-text;
   }
 
+  input[type='text'],
+  input:not([type]) {
+    @apply px-3 py-2 bg-neutral-900 rounded-none border border-divider select-text;
+  }
+
+  input:not([type]):focus,
+  input[type='text']:focus,
   textarea:focus {
     @apply ring-0 ring-offset-0 outline-0 border-yellow-500;
   }
