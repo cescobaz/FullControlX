@@ -35,7 +35,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # macOS disabled for now: GitHub's macOS arm64 runners are short on
+        # capacity and jobs get cancelled before they start. To turn it back
+        # on, use [ubuntu-latest, macos-latest] here, uncomment the
+        # macos-arm64 entry in `web` and remove `if: false` from `mac-app`.
+        os: [ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -66,11 +70,12 @@ jobs:
             flags: -Dtarget=native -Dcpu=baseline
             test: true
             exe: FullControlX-web
-          - name: macos-arm64
-            os: macos-latest
-            flags: ''
-            test: true
-            exe: FullControlX-web
+          # macOS disabled for now (see the note in `lib`).
+          # - name: macos-arm64
+          #   os: macos-latest
+          #   flags: ''
+          #   test: true
+          #   exe: FullControlX-web
           - name: windows-x86_64
             os: ubuntu-latest
             flags: -Dtarget=x86_64-windows-gnu
@@ -109,6 +114,8 @@ jobs:
   mac-app:
     name: mac app (dmg)
     needs: web
+    # Disabled for now (see the note in `lib`).
+    if: false
     runs-on: macos-latest
     env:
       # Sign and notarize only for release tags (v*): other builds are ad hoc.
