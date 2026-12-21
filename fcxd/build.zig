@@ -158,6 +158,36 @@ pub fn build(b: *std.Build) void {
     if (sdk_include) |p| c_headers.addSystemIncludePath(p);
     const c_mod = c_headers.createModule();
 
+    // fcxd as a Zig library, for other Zig programs (fcx-web-zig) that take
+    // this package as a dependency: `dep.module("fcxd")`. Root is
+    // src/fcxd.zig (Runner, Request, Response, Devices, c). It carries the C
+    // lib and the system libraries, so importing it is enough to link.
+    // Its target is this package's, so dependents pass `.target` through.
+    const fcxd_mod = b.addModule("fcxd", .{
+        .root_source_file = b.path("src/fcxd.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+    fcxd_mod.addImport("c", c_mod);
+    fcxd_mod.linkLibrary(lib);
+    if (is_darwin) {
+        if (sdk_frameworks) |p| fcxd_mod.addSystemFrameworkPath(p);
+        if (sdk_include) |p| fcxd_mod.addSystemIncludePath(p);
+        if (sdk_lib) |p| fcxd_mod.addLibraryPath(p);
+    } else if (is_windows) {
+        fcxd_mod.linkSystemLibrary("user32", .{});
+        fcxd_mod.linkSystemLibrary("advapi32", .{});
+    } else {
+        fcxd_mod.linkSystemLibrary("keymap", .{});
+        fcxd_mod.linkSystemLibrary("kbdfile", .{});
+    }
+
+    // `zig build test`: unit tests of the Zig pipeline, through the module.
+    const lib_tests = b.addTest(.{ .root_module = fcxd_mod });
+    const test_step = b.step("test", "Run the Zig unit tests");
+    test_step.dependOn(&b.addRunArtifact(lib_tests).step);
+
     if (is_darwin) {
         if (sdk_frameworks) |p| exe_mod.addSystemFrameworkPath(p);
         if (sdk_include) |p| exe_mod.addSystemIncludePath(p);

@@ -1,0 +1,16 @@
+.{
+    // HTTP + WebSocket front end for fcxd, embedding it as a Zig library
+    // (no fcxd child process).
+    .name = .fcx_web_zig,
+    .version = "0.1.0",
+    .fingerprint = 0x11ae504568ac7cd7,
+    .minimum_zig_version = "0.17.0",
+    .dependencies = .{
+        .fcxd = .{ .path = "../fcxd" },
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+    },
+}
