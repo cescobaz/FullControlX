@@ -1,14 +1,38 @@
-# FullControlX
+# FullControlX - Web App
 
-To start your Phoenix server:
+`fcx-web` is the Elixir Phoenix LiveView web app that you open on your phone.
+It starts the `fcxd` driver and sends it the trackpad, keyboard and tool
+commands (see `lib/fullcontrol_x/driver.ex`).
 
-  * Install dependencies with `mix deps.get`
-  * Create and migrate your database with `mix ecto.setup`
-  * Start Phoenix endpoint with `mix phx.server` or inside IEx with `iex -S mix phx.server`
+## Run
 
-Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
+The easiest way is from the repository root, which also builds `fcxd`:
 
-Ready to run in production? Please [check our deployment guides](https://hexdocs.pm/phoenix/deployment.html).
+```sh
+zig build run
+```
+
+To run the web app on its own, build `fcxd` first (`zig build` in the
+repository root), then here:
+
+```sh
+mix setup        # deps.get + database setup
+mix phx.server   # or: iex -S mix phx.server
+```
+
+The server listens on port 4042 on all network interfaces and prints a QR code
+with the URL to open on your phone (or visit
+[`localhost:4042`](http://localhost:4042)).
+
+## Configuration
+
+* `FCXD_PATH`: path to the `fcxd` executable. Default:
+  `../zig-out/bin/FullControlX` (the root build output), set in
+  `config/config.exs`.
+* For a release (`MIX_ENV=prod`), also set `DATABASE_PATH`, `FILES_PATH`,
+  `SECRET_KEY_BASE`, `PHX_HOST`, `PORT` and `PHX_SERVER=true` (see
+  `config/runtime.exs`). The macOS wrapper app (`../xcode`) sets these when it
+  starts the server.
 
 ## Learn more
 

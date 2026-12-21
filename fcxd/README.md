@@ -1,69 +1,123 @@
 # FullControl X - Driver
 
-`fcxd` is a cross-platform C/Objective-C application to simulate keyboard and mouse device.  
+`fcxd` simulates a keyboard and a mouse. The web app (`fcx-web`) starts it and
+sends it requests over standard I/O.
+
+Request parsing and handling are written in Zig (`src/*.zig`); the
+OS-specific device code is C or Objective-C (`src/linux`, `src/mac`,
+`src/windows`).
 
 Current OS support:
 
-* Linux 90%
-* MacOS 90%
-* Windows 0%
+* Linux: mouse, keyboard, system info
+* macOS: mouse, keyboard, system info
+* Windows: mouse and system info; keyboard not implemented yet
 
 ## Usage
 
-`fcxd` exposes a JSON messages I/O interface. Interaction is via standard I/O.  
-Just launch the executable and write to the standard input.
+Launch the executable, write requests to its standard input and read the
+responses from its standard output. Log messages (info, warnings, errors,
+debug) go to standard error.
 
 ### Request
 
-The app accepts messages in JSON array format as follow:  
+A request is a JSON array, followed by a NUL byte (`\0`):
 
 ```
-[ <message_id>, "function_name", <arg_1>, <arg_2>, ... ]
+[ <id>, "command", <arg_1>, <arg_2>, ... ]\0
 ```
 
-* You can concat multiple messages without a separator.
-* `<message_id>` can be of type of your choice, I suggest to use a number.
-* A complete list of `function names` is available at [src/fcx_request_handler.c](src/fcx_request_handler.c) line 11.
-* For the arguments you have to read the code, there are no documentation yet.
+* `<id>` is a non-negative integer (32-bit). The response carries the same id.
+* Every request must end with `\0`. A request can arrive split across several
+  reads; nothing is handled until its `\0` arrives.
+* Arguments are positional, and their number and types are checked.
+
+Commands (see `Request.Cmd` and `Request.Payload` in
+[src/Request.zig](src/Request.zig)):
+
+| Command | Arguments |
+|---|---|
+| `mouse_move` | `x`, `y` (integers, relative move in pixels) |
+| `mouse_drag` | `x`, `y` (integers, relative) |
+| `mouse_scroll_wheel` | `x`, `y` (integers; the larger one picks the axis) |
+| `mouse_left_down`, `mouse_left_up`, `mouse_left_click` | none |
+| `mouse_right_click`, `mouse_double_click` | none |
+| `keyboard_type_text` | `text` (string, UTF-8) |
+| `keyboard_type_symbol` | `symbol` (string: a key name such as `left`, `volumeup`, `playpause`) |
+| `system_info` | none |
+
+`ui_apps`, `apps_observe` and `ignore_all` are accepted but answer
+`"command not implemented"`: listing apps is a future feature (see the note
+on top of [src/fcx_apps.h](src/fcx_apps.h)).
+
+Example:
+
+```sh
+printf '[1,"system_info"]\0[2,"mouse_move",100,0]\0' | zig-out/bin/FullControlX | tr '\0' '\n'
+```
 
 ### Response
 
-Response is given via standard out, in a JSON object with the request included. Each response ends with a NULL byte (0x0000):
+One JSON object per request, followed by a NUL byte:
+
 ```
-{ "request": [...], "response": { ... } }\0
+{"id": <id>, "error": null, "payload": null}\0
 ```
 
-Info, error and debug messages are available from standard error output.
+* `error` is `null` on success, or a message: `"unknown command"`,
+  `"invalid params"`, `"invalid request"`, `"command not implemented"`, or
+  `"<command> failed"` when the OS call failed.
+* `payload` is `null`, or the command's data. `system_info` returns
+  `os_version`, `username`, `full_user_name`, `home_directory`, `hostname`.
+* A bad request never stops `fcxd`. Malformed JSON, or a request without a
+  valid id, gets no response (it is logged to standard error and skipped).
 
 ### Warning
 
-* Some parameters are encoded like the keyboard layout (US).
-* This app could be used as stand alone app, but the interface is not stable yet and it is going to change.
+* The keyboard layout is fixed to US for now.
+* The interface is not stable yet and may change.
 
 ## Build
 
 ### Requirements
 
-* Zig [https://ziglang.org/](https://ziglang.org/) (0.16)
-* json-c lib [https://github.com/json-c/json-c](https://github.com/json-c/json-c)
-* For MacOS: Minimum deployment target: 10.11
-* For Linux: `keymap` and `kbdfile` libraries
-
-#### Install dependencies (MacOS)
-
-```bash
-brew install json-c
-```
+* [Zig](https://ziglang.org/) 0.17
+* Linux: the `keymap` and `kbdfile` libraries (package `kbd`)
+* macOS: minimum deployment target 10.11 (set by `build.zig`)
+* Windows: nothing; cross-compile it (see below)
 
 ### Build with Zig
 
-```bash
+```sh
 zig build
 ```
 
-or use the script [build.sh](build.sh).
+or use the script [build.sh](build.sh). Then run `zig-out/bin/FullControlX`.
 
-Then run `zig-out/bin/FullControlX`.
+From the repository root, `zig build` also builds `fcxd` (into the root
+`zig-out/bin/`) together with the web app.
+
+### Windows
+
+Cross-compile from Linux or macOS. Zig ships the MinGW headers and import
+libraries, so nothing else is needed:
+
+```sh
+zig build -Dtarget=x86_64-windows-gnu
+```
+
+Output: `zig-out/bin/FullControlX.exe`.
+
+### Tests
+
+```sh
+zig test src/JsonParser.zig
+zig test src/Request.zig
+zig test src/Response.zig
+```
+
+`test.sh` and `test/test.input` are out of date (see
+`../tasks/test-input-missing-nul.md`).
 
 ## Project metadata
 
