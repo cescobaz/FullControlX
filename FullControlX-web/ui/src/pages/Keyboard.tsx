@@ -38,7 +38,7 @@ export function KeyboardPage({ client }: { client: FcxClient }) {
   }
 
   return (
-    <div class="grow">
+    <div class="grow w-full max-w-xl mx-auto">
       <form onSubmit={onSubmit}>
         <div class="flex flex-col items-stretch gap-4 p-4">
           <textarea name="text" placeholder="Type something to send" />
