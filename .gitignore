@@ -1,3 +1,7 @@
 # Zig build artifacts (root orchestrator)
 /zig-out/
 /.zig-cache/
+
+# Editor temp files
+*~
+*.swp
