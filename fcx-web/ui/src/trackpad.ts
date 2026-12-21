@@ -1,6 +1,5 @@
-// Trackpad gesture state machine. A port of the old Elixir web app's
-// TrackpadDriver (trackpad_driver.ex), moved from the server to the
-// browser so gestures react without a network round trip.
+// Trackpad gesture state machine. It runs in the browser so gestures react
+// without a network round trip.
 //
 //   one finger drag          -> move
 //   one tap                  -> left click (after a 200 ms wait for a 2nd tap)
@@ -121,8 +120,8 @@ function touchStart(state: State, touches: Touch[]): Step {
 function touchEnd(state: State, touches: Touch[]): Step {
   const inTime = touchInTime(touches, state.touches)
   const remaining = deleteTouches(state.touches, touches)
-  // The Elixir app left the state as is when a gesture ran out of time; once no
-  // finger is left that strands the machine, so go back to init then.
+  // A gesture that ran out of time with no finger left would strand the
+  // machine, so go back to init then.
   const notInTime = (): Step =>
     remaining.size === 0
       ? { state: reset(state, remaining), actions: [] }

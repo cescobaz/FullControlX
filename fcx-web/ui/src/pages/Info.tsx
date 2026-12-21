@@ -7,8 +7,7 @@ function pageUrl(): string {
   return location.origin + location.pathname
 }
 
-/** Same page, reached by host name: what a phone on the LAN should open.
- *  The old Elixir web app put this one in its QR code too. */
+/** Same page, reached by host name: what a phone on the LAN should open. */
 function hostnameUrl(hostname: string): string {
   const port = location.port ? `:${location.port}` : ''
   return `${location.protocol}//${hostname}${port}${location.pathname}`

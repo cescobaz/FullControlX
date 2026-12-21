@@ -1,4 +1,4 @@
-// Remix Icons (same set the old Elixir web app used), inlined as SVG at build time.
+// Remix Icons, inlined as SVG at build time.
 import arrowDown from 'remixicon/icons/Arrows/arrow-down-line.svg?raw'
 import arrowLeft from 'remixicon/icons/Arrows/arrow-left-line.svg?raw'
 import arrowRight from 'remixicon/icons/Arrows/arrow-right-line.svg?raw'

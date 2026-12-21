@@ -7,7 +7,7 @@ export function KeyboardPage({ client }: { client: FcxClient }) {
   const [message, setMessage] = useState<string | null>(null)
 
   // Read the text from the form at submit time (no state copy to go stale).
-  // The textarea keeps its text after Send, as in the old Elixir web app.
+  // The textarea keeps its text after Send.
   const onSubmit = async (ev: SubmitEvent) => {
     ev.preventDefault()
     const text = new FormData(ev.currentTarget as HTMLFormElement).get('text')

@@ -5,7 +5,7 @@
 // from build.zig and the Zig RequestHandler answers both commands with
 // "command not implemented". The code is kept for when the feature returns.
 //
-// It still uses json-c, which fcxd no longer depends on. Before re-enabling:
+// It uses json-c, which fcxd does not depend on. Before enabling it:
 // return fcx_ui_app_t values instead of json_object, build the JSON in Zig
 // (std.json), and add the file back to build.zig.
 

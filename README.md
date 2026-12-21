@@ -29,7 +29,7 @@ It works on Linux and macOS; Windows support is in progress.
 * Linux: `libxkbcommon` and `xkeyboard-config`, and write access to
   `/dev/uinput`
 
-No other C libraries are needed: `fcxd` has no json-c dependency any more.
+No other C libraries are needed.
 
 ## Usage
 

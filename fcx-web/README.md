@@ -4,8 +4,6 @@ The FullControlX web server, in Zig: the page you open on your phone, and
 the HTTP + WebSocket server behind it. It embeds fcxd as a Zig library (the
 `fcxd` module from `../fcxd`), so there is no fcxd child process.
 
-It replaces the old Elixir Phoenix app that had the same name.
-
 From the repository root, `zig build run` also builds and runs it.
 
 ```sh
@@ -18,15 +16,14 @@ zig build test               # Zig tests + UI type check + UI tests
 
 ## Web UI
 
-`ui/` is the phone remote, a port of the old Elixir app's pages: trackpad, keyboard,
-tools and info (with the QR code). It is Preact + TypeScript + Tailwind,
-built by Vite into a single self-contained `index.html` that `zig build`
-embeds in the binary and serves at `/<password>/`. Requires Node.js and
-pnpm at build time only.
+`ui/` is the phone remote: trackpad, keyboard, tools and info (with the QR
+code). It is Preact + TypeScript + Tailwind, built by Vite into a single
+self-contained `index.html` that `zig build` embeds in the binary and serves
+at `/<password>/`. Requires Node.js and pnpm at build time only.
 
 The trackpad gestures (tap, double tap, two-finger right click, scroll,
-drag) run in the browser (`ui/src/trackpad.ts`, a port of the old Elixir app's
-`TrackpadDriver`); only the resulting mouse commands go over the WebSocket.
+drag) run in the browser (`ui/src/trackpad.ts`); only the resulting mouse
+commands go over the WebSocket.
 
 UI development with hot reload, against a running server:
 

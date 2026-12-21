@@ -131,7 +131,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Builds fcx-web (fcxd is embedded in it) and copies it into the app bundle.\nDEST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nexport PATH=/opt/homebrew/bin:$PATH\nset -e\n\ncd ../fcx-web\nzig build -Doptimize=ReleaseSafe\n\n# Leftovers of the old Elixir release.\nrm -rf \"${DEST}/fullcontrol_x\" \"${DEST}/fcxd\"\n\nrm -f \"${DEST}/fcx-web\"\ncp zig-out/bin/fcx-web \"${DEST}/fcx-web\"\n";
+			shellScript = "# Builds fcx-web (fcxd is embedded in it) and copies it into the app bundle.\nDEST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nexport PATH=/opt/homebrew/bin:$PATH\nset -e\n\ncd ../fcx-web\nzig build -Doptimize=ReleaseSafe\n\n\nrm -f \"${DEST}/fcx-web\"\ncp zig-out/bin/fcx-web \"${DEST}/fcx-web\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

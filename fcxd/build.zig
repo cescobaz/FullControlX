@@ -26,9 +26,8 @@ pub fn build(b: *std.Build) void {
 
     // Pinning os_version_min makes the target "non-native", so Zig no longer
     // auto-injects the macOS SDK for system headers, frameworks and libSystem. Point
-    // each module at the active SDK explicitly. (Per-module paths were chosen because a
-    // global b.sysroot rebased json-c's homebrew -L path under the SDK. json-c is gone
-    // now, so b.sysroot may work, but that is untested.)
+    // each module at the active SDK explicitly. (A global b.sysroot may also work,
+    // but that is untested.)
     var sdk_frameworks: ?std.Build.LazyPath = null;
     var sdk_include: ?std.Build.LazyPath = null;
     var sdk_lib: ?std.Build.LazyPath = null;
