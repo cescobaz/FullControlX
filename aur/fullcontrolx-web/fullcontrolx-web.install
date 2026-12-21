@@ -1,0 +1,20 @@
+post_install() {
+  cat <<'MSG'
+==> FullControlX-web needs /dev/uinput. A udev rule now gives it to the user
+    at the seat. Apply it without a reboot:
+      sudo udevadm trigger --name-match=uinput
+==> Configure and start, as your user (not root):
+      mkdir -p ~/.config/fullcontrolx-web
+      cp /usr/share/doc/fullcontrolx-web/env.example ~/.config/fullcontrolx-web/env
+      systemctl --user enable --now fullcontrolx-web
+      journalctl --user -u fullcontrolx-web    # shows the URL and password
+==> On the phone, set the Keyboard page's layout to this PC's layout
+    (it, de(nodeadkeys)...): typed text depends on it. Default: us.
+==> Anyone with the URL can move your mouse and type: set a password,
+    and only listen on 0.0.0.0 on networks you trust.
+MSG
+}
+
+post_upgrade() {
+  systemctl --user --global daemon-reload >/dev/null 2>&1 || true
+}

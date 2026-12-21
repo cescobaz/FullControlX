@@ -2,7 +2,7 @@
 
 ## Problem
 
-The web client cannot tell what the fcxd it talks to can do. Today:
+The web client cannot tell what the server it talks to can do. Today:
 
 - Windows has no keyboard yet: typing answers `"keyboard_type_text failed"`.
 - `ui_apps` / `apps_observe` are disabled everywhere (future feature):
@@ -15,13 +15,14 @@ find out is to send a request and get an error.
 
 ## Goal
 
-`system_info` also reports what this fcxd supports, so the web client can hide
+`system_info` also reports what this build supports, so the web client can hide
 or disable what is not available, before the user tries it.
 
 ## Proposed shape
 
 Add to the `system_info` payload (`Response.SystemInfo` in
-`fcxd/src/Response.zig`):
+`FullControlX-lib/src/Response.zig`; its JSON in
+`FullControlX-lib-json/src/response.zig`):
 
 ```json
 {
@@ -44,28 +45,28 @@ Add to the `system_info` payload (`Response.SystemInfo` in
 - An object rather than a flat list, so more can be added later (e.g. mouse
   details, a `protocol_version`) without breaking clients.
 - Clients must treat a missing `capabilities` as "unknown, assume
-  everything", so an older fcxd still works with a newer web app.
+  everything", so an older server still works with a newer web app.
 
 ## Where the data comes from
 
 - **Per platform, in C**: add a function next to each device API, e.g.
   `int fcx_keyboard_available(void)` and a way to list symbols
   (`fcx_keyboard_symbols(...)`; Linux and macOS already have symbol tables:
-  `fcx_keyboard_map_symbols()` and `fcxd/src/mac/fcx_keyboard_symbols_map.c`).
+  `fcx_keyboard_map_symbols()` and `FullControlX-lib/src/mac/fcx_keyboard_symbols_map.c`).
   Alternatively ask the created device: `fcx_keyboard_create` returning NULL
   already means "no keyboard" on Windows.
-- **In Zig**: `RequestHandler.systemInfo` builds the `commands` list from
+- **In Zig**: `Devices.systemInfo` builds the `commands` list from
   `Request.Cmd`, leaving out the ones the handler answers with
   `"command not implemented"` (`ui_apps`, `apps_observe`, `ignore_all`) and
   the keyboard commands when there is no keyboard. Keep this next to the
-  `switch` in `RequestHandler.handle`, so adding a command updates both.
+  `switch` in `Devices.handle`, so adding a command updates both.
 - Mouse: always available on all three platforms today, but report it the
   same way, so a future platform without it is handled.
 
-## Web side (fcx-web)
+## Web side (FullControlX-web)
 
 - The UI already fetches `system_info` from `/<password>/info`
-  (`fetchInfo` in `fcx-web/ui/src/fcx.ts`). Fetch it once at load and share
+  (`fetchInfo` in `FullControlX-web/ui/src/fcx.ts`). Fetch it once at load and share
   `capabilities` with every page, rather than only on the Info page.
 - Hide or disable: the Keyboard page when `keyboard_type_text` is missing,
   Tools buttons whose symbol is not in `keyboard_symbols`.

@@ -5,3 +5,6 @@
 # Editor temp files
 *~
 *.swp
+
+# Local secrets
+*.env

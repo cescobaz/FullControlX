@@ -1,4 +1,0 @@
-# fcx-web creates a virtual mouse and keyboard through /dev/uinput.
-# Give the user logged in at the seat access to it (as steam-devices does).
-# Number below 73 so the uaccess tag is seen by 73-seat-late.rules.
-KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

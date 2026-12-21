@@ -9,7 +9,7 @@ out here.
 
 ## Goal
 
-One Linux CI job builds the tray exe and `fcx-web.exe` (both cross-compile
+One Linux CI job builds the tray exe and `FullControlX-web.exe` (both cross-compile
 with Zig), wraps them in a signed installer, and publishes it on GitHub
 Releases and winget.
 
@@ -29,7 +29,7 @@ Use NSIS: `makensis` runs natively on Linux, so no Windows machine in CI.
 1. **`windows/installer/FullControlX.nsi`**:
    - per-user install, no admin (`RequestExecutionLevel user`), into
      `%LOCALAPPDATA%\Programs\FullControlX`,
-   - files: `FullControlX.exe` (tray) and `fcx-web.exe`,
+   - files: `FullControlX.exe` (tray) and `FullControlX-web.exe`,
    - Start menu shortcut,
    - optional "Start with Windows" checkbox -> `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`,
    - uninstaller registered under
@@ -66,6 +66,6 @@ per-machine (needed for UIAccess).
 
 ## Notes
 
-- Depends on `windows-user-app.md` (the tray app must start `fcx-web.exe`).
+- Depends on `windows-user-app.md` (the tray app must start `FullControlX-web.exe`).
 - Test install, upgrade over an older version, and uninstall in the VM
   (`push-to-vm.sh`).

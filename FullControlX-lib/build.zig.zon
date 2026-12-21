@@ -1,0 +1,14 @@
+.{
+    // FullControlX-lib: the core (devices + Request/Response), no I/O, no
+    // JSON. Module: "FullControlX-lib".
+    .name = .fullcontrolx_lib,
+    .version = "0.10.0",
+    .fingerprint = 0x9f6fff480d449be4,
+    .minimum_zig_version = "0.17.0",
+    .dependencies = .{},
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+    },
+}

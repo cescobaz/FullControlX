@@ -1,12 +1,13 @@
 .{
-    // Build for the whole project: the fcxd driver and the fcx-web server,
-    // both consumed as path dependencies.
+    // Build for the whole project: FullControlX-lib, FullControlX-lib-json
+    // and FullControlX-web, consumed as path dependencies.
     .name = .fullcontrolx,
-    .version = "0.2.0",
+    .version = "0.3.0",
     .fingerprint = 0x4a5eeda6be46c85b,
     .dependencies = .{
-        .fcxd = .{ .path = "fcxd" },
-        .fcx_web = .{ .path = "fcx-web" },
+        .fullcontrolx_lib = .{ .path = "FullControlX-lib" },
+        .fullcontrolx_lib_json = .{ .path = "FullControlX-lib-json" },
+        .fullcontrolx_web = .{ .path = "FullControlX-web" },
     },
     .paths = .{
         "build.zig",

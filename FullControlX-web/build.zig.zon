@@ -1,0 +1,17 @@
+.{
+    // FullControlX-web: the HTTP + WebSocket server and its web UI,
+    // on FullControlX-lib and FullControlX-lib-json.
+    .name = .fullcontrolx_web,
+    .version = "0.3.0",
+    .fingerprint = 0x23a9fcd5cbe476f7,
+    .minimum_zig_version = "0.17.0",
+    .dependencies = .{
+        .fullcontrolx_lib = .{ .path = "../FullControlX-lib" },
+        .fullcontrolx_lib_json = .{ .path = "../FullControlX-lib-json" },
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+    },
+}

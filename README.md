@@ -39,7 +39,7 @@ From the repository root:
 zig build run
 ```
 
-This builds `fcxd` and `fcx-web` into `zig-out/bin/` and starts `fcx-web`.
+This builds `FullControlX-web` into `zig-out/bin/` and starts it.
 It prints the URL, with a random password in its path. By default it only
 listens on 127.0.0.1; to reach it from your phone on the local network:
 
@@ -49,12 +49,12 @@ zig build run -- --host 0.0.0.0
 
 Then open the printed URL with your machine's LAN address, or open it on the
 computer and scan the QR code on the Info page. See
-[fcx-web/README.md](fcx-web/README.md) for the port, the password and the
+[FullControlX-web/README.md](FullControlX-web/README.md) for the port, the password and the
 other options.
 
 `zig build` alone builds everything without starting the server, and
-`zig build test` runs the tests. On Arch Linux, the `fcx-web` AUR package
-(`aur/fcx-web`) installs it with a systemd user service.
+`zig build test` runs the tests. On Arch Linux, the `fullcontrolx-web` AUR
+package (`aur/fullcontrolx-web`) installs it with a systemd user service.
 
 ### Windows (cross-compiled from Linux or macOS)
 
@@ -63,9 +63,8 @@ their own; they cross-compile with nothing else installed (Node.js and pnpm
 only for the web UI):
 
 ```sh
-cd fcx-web && zig build -Dtarget=x86_64-windows-gnu  # fcx-web/zig-out/bin/fcx-web.exe
-cd fcxd && zig build -Dtarget=x86_64-windows-gnu     # fcxd/zig-out/bin/FullControlX.exe
-cd windows/FullControlX && zig build                   # tray app, zig-out/bin/FullControlX.exe
+cd FullControlX-web && zig build -Dtarget=x86_64-windows-gnu  # zig-out/bin/FullControlX-web.exe
+cd windows/FullControlX && zig build                            # tray app, zig-out/bin/FullControlX.exe
 ```
 
 ## Architecture
@@ -78,12 +77,15 @@ cd windows/FullControlX && zig build                   # tray app, zig-out/bin/F
 └─────┬─────┘
       │
       │ HTTP websocket
-┌─────▼─────┐
-│  fcx-web  │
-│ ┌───────┐ │
-│ │ fcxd  │ │  (Zig library)
-│ └───────┘ │
-└─────┬─────┘
+┌─────▼───────────────────────┐
+│ FullControlX-web            │
+│ ┌─────────────────────────┐ │
+│ │ FullControlX-lib-json   │ │  JSON <-> Request / Response
+│ └────────────┬────────────┘ │
+│ ┌────────────▼────────────┐ │
+│ │ FullControlX-lib        │ │  Request -> devices -> Response
+│ └─────────────────────────┘ │
+└─────┬───────────────────────┘
       │
       │ C API
 ┌─────▼─────┐
@@ -95,11 +97,11 @@ cd windows/FullControlX && zig build                   # tray app, zig-out/bin/F
 
 ## Repository structure
 
-* `fcxd` (FullControlX Driver): talks to the OS to move the mouse and type. Request handling is in Zig; the OS-specific code is C (Linux, Windows) and Objective-C (macOS)
-* `fcxd` also builds as a standalone program that takes NUL-framed JSON requests on standard input
-* `fcx-web` (FullControlX WebApp): the web server and phone UI, in Zig and Preact; it embeds `fcxd` as a library
-* `xcode`: the macOS wrapper app (status bar menu) that bundles and starts `fcx-web`
-* `aur/fcx-web`: the Arch Linux (AUR) package of `fcx-web`
+* `FullControlX-lib`: the core. It talks to the OS to move the mouse and type, and takes a typed `Request` and gives a typed `Response`. No I/O, no JSON. Zig, with C (Linux, Windows) and Objective-C (macOS) for the OS code
+* `FullControlX-lib-json`: `Request` and `Response` to and from JSON. No I/O
+* `FullControlX-web`: the web server and phone UI, in Zig and Preact, on the two libraries above
+* `xcode`: the macOS wrapper app (status bar menu) that bundles and starts `FullControlX-web`
+* `aur/fullcontrolx-web`: the Arch Linux (AUR) package of `FullControlX-web`
 * `windows/FullControlX`: the Windows tray app, the future Windows wrapper (still a skeleton)
 * `tasks`: known problems and planned work, one markdown file each
 
@@ -108,4 +110,4 @@ If you need more details please read the README.md in each subfolder.
 ## Roadmap
 
 * Publish a Mac App release ready to use for Intel and Apple Silicon (a .dmg image)
-* Finish Windows support: keyboard, and a tray app that runs `fcx-web` (see `tasks/`)
+* Finish Windows support: keyboard, and a tray app that runs `FullControlX-web` (see `tasks/`)

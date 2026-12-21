@@ -2,7 +2,7 @@
 
 ## Problem
 
-`fcxd/src/linux/fcx_xkb_table.c` only maps characters that sit on a key,
+`FullControlX-lib/src/linux/fcx_xkb_table.c` only maps characters that sit on a key,
 with Shift and/or AltGr. Characters reached through dead keys or Compose are
 skipped, and `keyboard_type_text` then answers `"keyboard_type_text failed"`.
 For example `é` on `us(intl)`/`de`, `ñ` on `us(intl)`, `ü` on `fr`.

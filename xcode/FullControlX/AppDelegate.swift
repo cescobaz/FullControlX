@@ -14,7 +14,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var statusItem: NSStatusItem?
     var serverProcess: Process?
     
-    // fcx-web listens on every interface so phones on the LAN can reach it;
+    // FullControlX-web listens on every interface so phones on the LAN can reach it;
     // the password in the URL keeps others out. The menu opens it locally.
     let listenHost = "0.0.0.0"
     let port: Int32 = 4043
@@ -48,7 +48,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     
     /// The URL password, generated once per install and kept in the user
-    /// defaults. fcx-web accepts letters, digits and - . _ ~ : hex fits.
+    /// defaults. FullControlX-web accepts letters, digits and - . _ ~ : hex fits.
     func loadOrCreatePassword() -> String {
         let key = "fcxWebPassword"
         if let saved = UserDefaults.standard.string(forKey: key), !saved.isEmpty {
@@ -63,12 +63,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         return generated
     }
     
-    /// Starts the bundled fcx-web, which embeds fcxd (no separate driver).
+    /// Starts the bundled FullControlX-web, which has the device code built in (no separate driver).
     func runServer() throws -> Process {
-        guard let exeURL = Bundle.main.url(forResource: "fcx-web", withExtension: "") else {
-            throw NSError(domain: "Resource not found: fcx-web", code: 1)
+        guard let exeURL = Bundle.main.url(forResource: "FullControlX-web", withExtension: "") else {
+            throw NSError(domain: "Resource not found: FullControlX-web", code: 1)
         }
-        print("[INFO] fcx-web \(exeURL.path)")
+        print("[INFO] FullControlX-web \(exeURL.path)")
         
         let process = Process()
         process.executableURL = exeURL
@@ -79,7 +79,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             "--password", password,
         ]
         process.terminationHandler = { p in
-            print("[ERROR] fcx-web exited with status \(p.terminationStatus)")
+            print("[ERROR] FullControlX-web exited with status \(p.terminationStatus)")
         }
         try process.run()
         

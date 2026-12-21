@@ -1,8 +1,0 @@
----
-CompileFlags:
-  Add: [-I../_build, -mmacosx-version-min=10.11]
----
-If:
-  PathMatch: test/.*\.(h|c)
-CompileFlags:
-  Add: [-I/usr/local/include/unity, -I../src]

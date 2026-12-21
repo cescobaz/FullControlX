@@ -9,13 +9,13 @@ shows a tray icon, but it is still the Visual Studio tutorial skeleton:
   "Hello, Windows desktop!",
 - the tray tooltip says "Test application",
 - the menu has **FullControl X** (opens the GitHub page) and **Quit**,
-- it does not start fcxd or the web server.
+- it does not start the web server.
 
 ## Goal
 
 Do on Windows what the macOS wrapper app does (`xcode/FullControlX/AppDelegate.swift`):
 a tray-only app (no window, no taskbar button) that bundles and runs
-`fcx-web.exe` (fcxd is embedded in it) and gives the user a small menu.
+`FullControlX-web.exe` (the device code is built in) and gives the user a small menu.
 
 ## What to implement
 
@@ -28,24 +28,24 @@ a tray-only app (no window, no taskbar button) that bundles and runs
    - separator, "Quit".
    Re-add the icon when Explorer restarts (handle `TaskbarCreated`).
 3. **Start the web server** on launch, like `runServer` on macOS: run the
-   bundled `fcx-web.exe` with `CreateProcessW` and `CREATE_NO_WINDOW`, with
+   bundled `FullControlX-web.exe` with `CreateProcessW` and `CREATE_NO_WINDOW`, with
    `--host 0.0.0.0 --port <port> --password <password>`. Generate the
    password once per install (letters, digits, `- . _ ~`; hex is fine) and
    store it in `%LOCALAPPDATA%\FullControlX\`.
 4. **Stop it on Quit** and on logoff/shutdown (`WM_ENDSESSION`): put the child
-   in a Job Object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, so `fcx-web`
+   in a Job Object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, so `FullControlX-web`
    also dies if the tray app crashes.
 5. **Single instance**: a named mutex; a second launch just opens the browser.
 6. **Errors**: if the server exits or fails to start, show a tray balloon or
    a message box instead of failing silently.
 7. **Packaging** (can be a later task): a folder or installer with the tray
-   exe and `fcx-web.exe` (`cd fcx-web && zig build -Dtarget=x86_64-windows-gnu`
+   exe and `FullControlX-web.exe` (`cd FullControlX-web && zig build -Dtarget=x86_64-windows-gnu`
    cross-compiles it), plus an optional "Start with Windows" entry
    (`HKCU\...\Run`).
 
 ## Notes
 
-- `fcx-web.exe` cross-compiles from Linux, but has not been run on Windows
+- `FullControlX-web.exe` cross-compiles from Linux, but has not been run on Windows
   yet; the keyboard is not implemented there (see `windows-keyboard.md`).
 - Keep strings wide (`UNICODE`/`_UNICODE`, `W` APIs): paths and user names
   can be non-ASCII.

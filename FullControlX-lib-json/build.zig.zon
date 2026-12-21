@@ -1,0 +1,16 @@
+.{
+    // FullControlX-lib-json: Request/Response <-> JSON, no I/O.
+    // Module: "FullControlX-lib-json".
+    .name = .fullcontrolx_lib_json,
+    .version = "0.1.0",
+    .fingerprint = 0x35f65aef4165e575,
+    .minimum_zig_version = "0.17.0",
+    .dependencies = .{
+        .fullcontrolx_lib = .{ .path = "../FullControlX-lib" },
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+    },
+}
