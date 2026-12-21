@@ -16,7 +16,7 @@ source=("FullControlX-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
         'fcx-web.service'
         '60-fcx-web-uinput.rules'
         'env.example')
-sha256sums=('SKIP'
+sha256sums=('83abc2bb22739c1123b8f4af4750de563add0a37179b8ff42ae8bb67ba3f63ea'
             '505d6b98fc719bac33d47966ee043960a92d225002a4f6899e5796be5da71a48'
             'ae4aedbdb58f55435b6b6c891282b2a5e96413903be373ed7c28d3be60941c36'
             '4a22207273cfb8a792eaf029b6814f2d5404013aa769e000c88d0480abedceff')

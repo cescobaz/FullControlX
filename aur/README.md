@@ -19,9 +19,7 @@ The `.install` file prints these setup steps after install.
 ## Before the first publish
 
 1. Set the `# Maintainer:` line in `PKGBUILD`.
-2. Tag `v0.2.0` and push the tag, then run `updpkgsums` in `fcx-web/`: the
-   tarball's checksum is `SKIP` until the tag exists. Regenerate `.SRCINFO`.
-3. Build and install it. It builds the tag's tarball from GitHub, not your
+2. Build and install it. It builds the tag's tarball from GitHub, not your
    working tree:
 
    ```sh
@@ -29,7 +27,7 @@ The `.install` file prints these setup steps after install.
    makepkg -si
    ```
 
-4. Optional: build it in a clean chroot to catch missing dependencies
+3. Optional: build it in a clean chroot to catch missing dependencies
    (`devtools`: `extra-x86_64-build`).
 
 ## Publish
