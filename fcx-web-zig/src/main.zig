@@ -1,5 +1,6 @@
 //! fcx-web-zig: fcxd over HTTP, with fcxd embedded as a Zig library.
 //!
+//!   GET /<password>/     -> the web UI (trackpad, keyboard, tools, info)
 //!   GET /<password>/info -> the system_info response, exactly as fcxd
 //!                 writes it for `[0,"system_info"]` (without the NUL).
 //!   GET /<password>/ws   -> WebSocket mirroring fcxd's stdin/stdout
@@ -22,6 +23,10 @@ const App = @import("App.zig");
 const Password = @import("Password.zig");
 
 const log = std.log.scoped(.web);
+
+/// The web UI (ui/, built by Vite into one self-contained HTML file), or a
+/// placeholder page when built with -Dui=false. See build.zig.
+const ui_index_html = @embedFile("ui_index_html");
 
 const default_host = "127.0.0.1";
 const default_port: u16 = 4043;
@@ -110,6 +115,7 @@ pub fn main(init: std.process.Init) !void {
     var server = try address.listen(io, .{ .reuse_address = true });
     defer server.deinit(io);
     log.info("listening on {s}:{d}", .{ opts.host, opts.port });
+    log.info("web UI:    http://{s}:{d}/{s}/", .{ opts.host, opts.port, password.text });
     log.info("info:      http://{s}:{d}/{s}/info", .{ opts.host, opts.port, password.text });
     log.info("websocket: ws://{s}:{d}/{s}/ws", .{ opts.host, opts.port, password.text });
 
@@ -179,9 +185,36 @@ fn handleRequest(ctx: *const Ctx, request: *http.Server.Request) !bool {
     const full_path = target[0 .. std.mem.indexOfScalar(u8, target, '?') orelse target.len];
     // Wrong or missing password: same 404 as any unknown path.
     const path = ctx.password.route(full_path) orelse {
+        // `/<password>` without the slash: the page's relative URLs (ws,
+        // info) need the slash, so send the browser there.
+        if (full_path.len > 1 and ctx.password.matches(full_path[1..])) {
+            var location_buf: [Password.max_len + 2]u8 = undefined;
+            const location = std.fmt.bufPrint(&location_buf, "{s}/", .{full_path}) catch unreachable;
+            try request.respond("", .{
+                .status = .moved_permanently,
+                .extra_headers = &.{.{ .name = "location", .value = location }},
+            });
+            return true;
+        }
         try respondText(request, .not_found, "not found\n");
         return true;
     };
+
+    if (std.mem.eql(u8, path, "/")) {
+        if (request.head.method != .GET and request.head.method != .HEAD) {
+            try respondText(request, .method_not_allowed, "method not allowed\n");
+            return true;
+        }
+        try request.respond(ui_index_html, .{
+            .extra_headers = &.{
+                .{ .name = "content-type", .value = "text/html; charset=utf-8" },
+                .{ .name = "cache-control", .value = "no-cache" },
+                // The URL holds the password: never leak it to linked sites.
+                .{ .name = "referrer-policy", .value = "no-referrer" },
+            },
+        });
+        return true;
+    }
 
     if (std.mem.eql(u8, path, "/ws")) {
         switch (request.upgradeRequested()) {

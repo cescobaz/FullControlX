@@ -34,10 +34,12 @@ pub fn generate(io: Io, buf: *[generated_len]u8) !Password {
     return fromText(buf) catch unreachable;
 }
 
-/// Non-empty and made only of RFC 3986 unreserved characters, so the
-/// password never needs percent-encoding in a URL path.
+pub const max_len = 128;
+
+/// 1 to max_len RFC 3986 unreserved characters, so the password never
+/// needs percent-encoding in a URL path.
 pub fn isValid(text: []const u8) bool {
-    if (text.len == 0) return false;
+    if (text.len == 0 or text.len > max_len) return false;
     for (text) |ch| switch (ch) {
         'A'...'Z', 'a'...'z', '0'...'9', '-', '.', '_', '~' => {},
         else => return false,
@@ -68,6 +70,10 @@ test "isValid" {
     try std.testing.expect(!isValid("a/b"));
     try std.testing.expect(!isValid("a b"));
     try std.testing.expect(!isValid("a%20"));
+    const longest: [max_len]u8 = @splat('a');
+    const too_long: [max_len + 1]u8 = @splat('a');
+    try std.testing.expect(isValid(&longest));
+    try std.testing.expect(!isValid(&too_long));
 }
 
 test "matches" {

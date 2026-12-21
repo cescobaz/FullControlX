@@ -4,9 +4,29 @@ HTTP + WebSocket server for FullControlX, in Zig. It embeds fcxd as a Zig
 library (the `fcxd` module from `../fcxd`), so there is no fcxd child process.
 
 ```sh
-zig build                    # -> zig-out/bin/fcx-web-zig
+zig build                    # -> zig-out/bin/fcx-web-zig, web UI embedded
+zig build -Dui=false         # no web UI: no Node.js/pnpm needed
 zig build run -- -p 4043     # --host 0.0.0.0 to accept other devices
-zig build test
+zig build test               # Zig tests + UI type check + UI tests
+```
+
+## Web UI
+
+`ui/` is the phone remote, a port of fcx-web's pages: trackpad, keyboard,
+tools and info (with the QR code). It is Preact + TypeScript + Tailwind,
+built by Vite into a single self-contained `index.html` that `zig build`
+embeds in the binary and serves at `/<password>/`. Requires Node.js and
+pnpm at build time only.
+
+The trackpad gestures (tap, double tap, two-finger right click, scroll,
+drag) run in the browser (`ui/src/trackpad.ts`, a port of fcx-web's
+`TrackpadDriver`); only the resulting mouse commands go over the WebSocket.
+
+UI development with hot reload, against a running server:
+
+```sh
+zig build run -- -P dev      # terminal 1
+cd ui && pnpm dev            # terminal 2, open http://localhost:5173/dev/
 ```
 
 ## Password
@@ -20,6 +40,7 @@ digests in constant time.
 
 ## Endpoints
 
+- `GET /<password>/`: the web UI (`/<password>` redirects here).
 - `GET /<password>/info`: the `system_info` response, the same JSON fcxd writes for
   `[0,"system_info"]`:
   `{"id":0,"error":null,"payload":{"os_version":...,"hostname":...}}`
