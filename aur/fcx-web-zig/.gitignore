@@ -1,0 +1,6 @@
+# makepkg output
+/src/
+/pkg/
+FullControlX-*.tar.gz
+*.pkg.tar.*
+*.log

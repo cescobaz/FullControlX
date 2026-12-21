@@ -1,0 +1,25 @@
+pkgbase = fcx-web-zig
+	pkgdesc = FullControlX web server: use a phone browser as the mouse and keyboard of this PC
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/cescobaz/FullControlX
+	install = fcx-web-zig.install
+	arch = x86_64
+	arch = aarch64
+	license = GPL-3.0-only
+	makedepends = zig>=0.17
+	makedepends = nodejs
+	makedepends = pnpm
+	depends = glibc
+	depends = libxkbcommon
+	depends = xkeyboard-config
+	source = FullControlX-0.1.0.tar.gz::https://github.com/cescobaz/FullControlX/archive/refs/tags/v0.1.0.tar.gz
+	source = fcx-web-zig.service
+	source = 60-fcx-web-zig-uinput.rules
+	source = env.example
+	sha256sums = 3e0e1543deb9fc965c3a1af1c11c7f82d60a857e3f6522dfbc01b41a32b43b72
+	sha256sums = 265eee800372d10bf19f3d2cdf2a5a7736559ee85ce61299b044876c61f3e675
+	sha256sums = 1eb89b0708b496af71edf6cd349eb13ddb5f9d1a9c75eb136149fa06e743c0f2
+	sha256sums = 940e490f5b155b807df5dd90902c5104a996388d11ea2ac93d4af9b321205307
+
+pkgname = fcx-web-zig
