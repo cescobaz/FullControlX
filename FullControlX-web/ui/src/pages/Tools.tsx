@@ -1,3 +1,4 @@
+import { hasSymbol, useCapabilities } from '../capabilities'
 import type { FcxClient } from '../fcx'
 import { Icon, type IconName } from '../Icon'
 
@@ -31,11 +32,17 @@ const rows: Button[][] = [
   ],
 ]
 
+/** Every symbol the page uses: the tab shows when the server takes any. */
+export const toolSymbols = rows.flat().map((b) => b.value)
+
 export function ToolsPage({ client }: { client: FcxClient }) {
+  const caps = useCapabilities()
+  // Drop buttons the server can't type, then rows left empty.
+  const shown = rows.map((row) => row.filter((b) => hasSymbol(caps, b.value))).filter((row) => row.length > 0)
   return (
     <div class="h-full flex flex-col justify-end">
       <div class="overflow-scroll flex flex-col justify-start gap-6 p-4">
-        {rows.map((row, i) => (
+        {shown.map((row, i) => (
           <div key={i} class="flex justify-center gap-4">
             {row.map((b) => (
               <button key={b.value} type="button" title={b.title} onClick={() => client.send('keyboard_type_symbol', b.value)}>

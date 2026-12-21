@@ -22,6 +22,27 @@ pub const SystemInfo = struct {
     full_user_name: []const u8,
     home_directory: []const u8,
     hostname: []const u8,
+    capabilities: Capabilities,
+};
+
+/// What this build can do, so a client can hide what would fail. An object
+/// so fields can be added; clients treat a missing one as "unknown".
+pub const Capabilities = struct {
+    /// Bumped when the meaning of a field changes.
+    version: u32 = 1,
+    /// Every request name answered for real: not "command not implemented"
+    /// and not a stub that always fails.
+    commands: []const []const u8,
+    /// Null when there is no keyboard.
+    keyboard: ?Keyboard = null,
+
+    pub const Keyboard = struct {
+        /// The names `keyboard_type_symbol` accepts.
+        symbols: []const []const u8,
+        /// The layout text is typed with; null when layouts can't be set
+        /// (macOS, Windows) or none is loaded.
+        layout: ?[]const u8 = null,
+    };
 };
 
 /// Successful response with no data.

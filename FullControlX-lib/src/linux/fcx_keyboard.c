@@ -18,6 +18,7 @@
 struct fcx_keyboard {
   struct xkb_context *xkb;
   struct fcx_xkb_table *table; // NULL when no layout could be loaded
+  char layout[64];             // name of `table`'s layout, "" when NULL
   struct uinput_setup usetup;
   int fd;
 };
@@ -33,9 +34,15 @@ int fcx_keyboard_set_layout(fcx_keyboard_t *keyboard, const char *layout) {
   }
   fcx_xkb_table_free(kb->table);
   kb->table = table;
+  snprintf(kb->layout, sizeof(kb->layout), "%s", layout);
   FCX_LOG_INFO("fcx_keyboard layout %s (%u characters)", layout,
                fcx_xkb_table_len(table));
   return 0;
+}
+
+const char *fcx_keyboard_layout(fcx_keyboard_t *keyboard) {
+  struct fcx_keyboard *kb = keyboard;
+  return kb && kb->table ? kb->layout : NULL;
 }
 
 fcx_keyboard_t *fcx_keyboard_create(const char *keymap_name) {
@@ -194,4 +201,18 @@ int fcx_keyboard_type_symbol(fcx_keyboard_t *keyboard, const char *symbol) {
     }
   }
   return 1;
+}
+
+int fcx_keyboard_symbols(const char **out, int cap) {
+  char **symbols = fcx_keyboard_map_symbols();
+  int size = fcx_keyboard_map_symbols_size();
+  int n = 0;
+  for (int i = 0; i < size; i++) {
+    if (symbols[i] == 0)
+      continue;
+    if (n < cap)
+      out[n] = symbols[i];
+    n++;
+  }
+  return n;
 }

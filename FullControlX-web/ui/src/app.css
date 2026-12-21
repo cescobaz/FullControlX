@@ -22,7 +22,7 @@
   [type='button'],
   button,
   .button {
-    @apply block text-yellow-500 border border-divider px-3 py-2 rounded-none;
+    @apply block text-yellow-500 border border-divider px-3 py-2 rounded-none cursor-pointer;
   }
 
   [type='submit']:active,

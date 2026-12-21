@@ -60,11 +60,15 @@ test "json shape system_info" {
         .full_user_name = "Francesco",
         .home_directory = "/Users/buro",
         .hostname = "mac",
+        .capabilities = .{
+            .commands = &.{ "mouse_move", "keyboard_type_symbol", "system_info" },
+            .keyboard = .{ .symbols = &.{ "up", "volumeup" } },
+        },
     } } };
     const json = try stringifyAlloc(std.testing.allocator, r);
     defer std.testing.allocator.free(json);
     try std.testing.expectEqualStrings(
-        "{\"id\":3,\"error\":null,\"payload\":{\"os_version\":\"macOS 15.0\",\"username\":\"buro\",\"full_user_name\":\"Francesco\",\"home_directory\":\"/Users/buro\",\"hostname\":\"mac\"}}",
+        "{\"id\":3,\"error\":null,\"payload\":{\"os_version\":\"macOS 15.0\",\"username\":\"buro\",\"full_user_name\":\"Francesco\",\"home_directory\":\"/Users/buro\",\"hostname\":\"mac\",\"capabilities\":{\"version\":1,\"commands\":[\"mouse_move\",\"keyboard_type_symbol\",\"system_info\"],\"keyboard\":{\"symbols\":[\"up\",\"volumeup\"],\"layout\":null}}}}",
         json,
     );
 }
@@ -78,4 +82,20 @@ test "json shape of an invalid request" {
     const no_id = try stringifyInvalidAlloc(a, .invalid_request);
     defer a.free(no_id);
     try std.testing.expectEqualStrings("{\"id\":null,\"error\":\"invalid request\",\"payload\":null}", no_id);
+}
+
+test "json shape system_info without a keyboard" {
+    const r = Response{ .id = 1, .payload = .{ .system_info = .{
+        .os_version = "Windows 11",
+        .username = "u",
+        .full_user_name = "U",
+        .home_directory = "C:\\Users\\u",
+        .hostname = "pc",
+        .capabilities = .{ .commands = &.{"system_info"} },
+    } } };
+    const json = try stringifyAlloc(std.testing.allocator, r);
+    defer std.testing.allocator.free(json);
+    try std.testing.expect(std.mem.endsWith(u8, json,
+        "\"capabilities\":{\"version\":1,\"commands\":[\"system_info\"],\"keyboard\":null}}}",
+    ));
 }

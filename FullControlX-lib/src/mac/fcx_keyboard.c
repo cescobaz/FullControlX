@@ -249,3 +249,30 @@ int fcx_keyboard_set_layout(fcx_keyboard_t *keyboard, const char *layout) {
   (void)layout;
   return 1;
 }
+
+const char *fcx_keyboard_layout(fcx_keyboard_t *keyboard) {
+  (void)keyboard;
+  return NULL;
+}
+
+static int _fcx_keyboard_symbols_add(char **map, int size, const char **out,
+                                     int cap, int n) {
+  for (int i = 0; i < size; i++) {
+    if (map[i] == NULL)
+      continue;
+    if (n < cap)
+      out[n] = map[i];
+    n++;
+  }
+  return n;
+}
+
+// Both tables fcx_keyboard_type_symbol looks in; "up" and "down" are in both.
+int fcx_keyboard_symbols(const char **out, int cap) {
+  int n = _fcx_keyboard_symbols_add(fcx_keyboard_map_symbols(),
+                                    fcx_keyboard_map_symbols_size(), out, cap,
+                                    0);
+  return _fcx_keyboard_symbols_add(fcx_keyboard_map_system_aux_symbols(),
+                                   fcx_keyboard_map_system_aux_symbols_size(),
+                                   out, cap, n);
+}

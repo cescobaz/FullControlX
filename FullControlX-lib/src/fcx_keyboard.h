@@ -14,3 +14,13 @@ int fcx_keyboard_type_symbol(fcx_keyboard_t *keyboard, const char *symbol);
 // Linux only: macOS follows the system's input source, and both macOS and
 // Windows return 1.
 int fcx_keyboard_set_layout(fcx_keyboard_t *keyboard, const char *layout);
+
+// The layout set by fcx_keyboard_create or fcx_keyboard_set_layout, or NULL
+// when none is loaded. Always NULL on macOS and Windows (no layouts).
+const char *fcx_keyboard_layout(fcx_keyboard_t *keyboard);
+
+// The names fcx_keyboard_type_symbol accepts on this platform. Writes up to
+// `cap` of them to `out` (static strings) and returns how many there are in
+// all, so a short `out` can be retried with the right size. A name can
+// appear twice. Windows returns 0.
+int fcx_keyboard_symbols(const char **out, int cap);

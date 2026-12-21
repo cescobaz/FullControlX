@@ -15,6 +15,22 @@ export interface SystemInfo {
   full_user_name: string
   home_directory: string
   hostname: string
+  /** Missing from older servers: then assume everything works. */
+  capabilities?: Capabilities
+}
+
+/** What the server can do (system_info's `capabilities`). */
+export interface Capabilities {
+  version: number
+  /** Request names the server answers for real. */
+  commands: string[]
+  /** null when the server has no keyboard. */
+  keyboard: {
+    /** Names keyboard_type_symbol accepts. */
+    symbols: string[]
+    /** null when layouts can't be set (macOS, Windows). */
+    layout: string | null
+  } | null
 }
 
 export type Status = 'connecting' | 'open' | 'closed'

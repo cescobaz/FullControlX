@@ -2,6 +2,7 @@
 //! on them. Each Request gives one Response; a failed OS call is a failure
 //! Response, not an error.
 const std = @import("std");
+const builtin = @import("builtin");
 const Request = @import("Request.zig");
 const Response = @import("Response.zig");
 
@@ -77,7 +78,7 @@ pub fn handle(self: *Devices, allocator: std.mem.Allocator, request: Request) st
         },
 
         // System
-        .system_info => return systemInfo(allocator, id),
+        .system_info => return self.systemInfo(allocator, id),
 
         // Apps: a future feature (see fcx_apps.h).
         .ui_apps,
@@ -88,9 +89,70 @@ pub fn handle(self: *Devices, allocator: std.mem.Allocator, request: Request) st
     return Response.ok(id);
 }
 
+/// Only Linux can change the layout (see fcx_keyboard_set_layout).
+const can_set_layout = builtin.os.tag == .linux;
+
+/// Whether `handle` runs `cmd` for real, rather than answering "command not
+/// implemented" or calling a device that is missing or a stub that always
+/// fails. Keep in step with the switch in `handle`: adding a Cmd breaks the
+/// build here until it is listed.
+pub fn supports(self: *const Devices, cmd: Request.Cmd) bool {
+    return switch (cmd) {
+        .mouse_move,
+        .mouse_drag,
+        .mouse_scroll_wheel,
+        .mouse_left_down,
+        .mouse_left_up,
+        .mouse_left_click,
+        .mouse_right_click,
+        .mouse_double_click,
+        => self.mouse != null,
+
+        .keyboard_type_text,
+        .keyboard_type_symbol,
+        => self.keyboard != null,
+        .keyboard_set_layout => can_set_layout and self.keyboard != null,
+
+        .system_info => true,
+
+        .ui_apps,
+        .apps_observe,
+        .ignore_all,
+        => false,
+    };
+}
+
+/// What this build can do, allocated from `allocator`.
+pub fn capabilities(self: *const Devices, allocator: std.mem.Allocator) !Response.Capabilities {
+    var commands: std.ArrayList([]const u8) = .empty;
+    for (std.enums.values(Request.Cmd)) |cmd| {
+        if (self.supports(cmd)) try commands.append(allocator, @tagName(cmd));
+    }
+    const keyboard: ?Response.Capabilities.Keyboard = if (self.keyboard) |k| .{
+        .symbols = try keyboardSymbols(allocator),
+        .layout = if (c.fcx_keyboard_layout(k)) |l| try allocator.dupe(u8, std.mem.span(l)) else null,
+    } else null;
+    return .{ .commands = try commands.toOwnedSlice(allocator), .keyboard = keyboard };
+}
+
+/// fcx_keyboard_symbols, without the names listed twice. The strings are
+/// static in C, so only the slice is allocated.
+fn keyboardSymbols(allocator: std.mem.Allocator) ![]const []const u8 {
+    const count: usize = @intCast(@max(c.fcx_keyboard_symbols(null, 0), 0));
+    const ptrs = try allocator.alloc([*c]const u8, count);
+    _ = c.fcx_keyboard_symbols(ptrs.ptr, @intCast(count));
+    var names: std.ArrayList([]const u8) = try .initCapacity(allocator, count);
+    outer: for (ptrs) |p| {
+        const name = std.mem.span(p);
+        for (names.items) |seen| if (std.mem.eql(u8, seen, name)) continue :outer;
+        names.appendAssumeCapacity(name);
+    }
+    return names.toOwnedSlice(allocator);
+}
+
 /// Read system info from the C API and copy it into an allocator-owned
 /// Response (the C struct is stack-local, so its strings must be duped).
-fn systemInfo(allocator: std.mem.Allocator, id: u32) !Response {
+fn systemInfo(self: *const Devices, allocator: std.mem.Allocator, id: u32) !Response {
     var info: c.fcx_system_info_t = undefined;
     c.fcx_system_info(&info);
     return .{ .id = id, .payload = .{ .system_info = .{
@@ -99,10 +161,41 @@ fn systemInfo(allocator: std.mem.Allocator, id: u32) !Response {
         .full_user_name = try dupeCStr(allocator, &info.full_user_name),
         .home_directory = try dupeCStr(allocator, &info.home_directory),
         .hostname = try dupeCStr(allocator, &info.hostname),
+        .capabilities = try self.capabilities(allocator),
     } } }; // err defaults to null
 }
 
 /// Dupe a fixed-size, NUL-terminated C char buffer into an owned slice.
 fn dupeCStr(allocator: std.mem.Allocator, buf: []const u8) ![]const u8 {
     return allocator.dupe(u8, std.mem.sliceTo(buf, 0));
+}
+
+test "capabilities without devices list only system_info" {
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    const none: Devices = .{ .mouse = null, .keyboard = null };
+    const caps = try none.capabilities(arena.allocator());
+    try std.testing.expectEqual(@as(usize, 1), caps.commands.len);
+    try std.testing.expectEqualStrings("system_info", caps.commands[0]);
+    try std.testing.expect(caps.keyboard == null);
+}
+
+test "unimplemented commands are never supported" {
+    // A fake non-null pointer: supports() only checks for null.
+    const fake: *c.fcx_mouse_t = @ptrFromInt(0x1000);
+    const all: Devices = .{ .mouse = fake, .keyboard = @ptrCast(fake) };
+    for ([_]Request.Cmd{ .ui_apps, .apps_observe, .ignore_all }) |cmd|
+        try std.testing.expect(!all.supports(cmd));
+    try std.testing.expect(all.supports(.mouse_move));
+    try std.testing.expect(all.supports(.keyboard_type_text));
+    try std.testing.expectEqual(can_set_layout, all.supports(.keyboard_set_layout));
+}
+
+test "keyboard symbols have no duplicates" {
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    const names = try keyboardSymbols(arena.allocator());
+    if (builtin.os.tag != .windows) try std.testing.expect(names.len > 0);
+    for (names, 0..) |a, i| for (names[i + 1 ..]) |b|
+        try std.testing.expect(!std.mem.eql(u8, a, b));
 }

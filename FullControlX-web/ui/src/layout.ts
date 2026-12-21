@@ -3,6 +3,7 @@
 // starts with "us" and forgets the choice on restart, so the phone keeps it
 // and sends it again every time the connection opens.
 
+import { currentCapabilities, hasCommand } from './capabilities'
 import type { FcxClient } from './fcx'
 
 export const defaultLayout = 'us'
@@ -62,6 +63,8 @@ export async function setLayout(client: FcxClient, layout: string): Promise<stri
 /** Sends the saved layout whenever the connection (re)opens. */
 export function syncLayoutOnConnect(client: FcxClient): void {
   const sync = () => {
+    // Servers that can't set layouts (macOS, Windows) don't get asked.
+    if (!hasCommand(currentCapabilities(), 'keyboard_set_layout')) return
     const layout = savedLayout()
     // "us" is the server's default; skip it so macOS and Windows (no layouts)
     // log nothing.

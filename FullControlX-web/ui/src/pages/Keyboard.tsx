@@ -1,10 +1,12 @@
 import { useState } from 'preact/hooks'
+import { hasCommand, useCapabilities } from '../capabilities'
 import type { FcxClient } from '../fcx'
 import { commonLayouts, savedLayout, setLayout } from '../layout'
 
 export function KeyboardPage({ client }: { client: FcxClient }) {
   const [layout, setLayoutText] = useState(savedLayout)
   const [message, setMessage] = useState<string | null>(null)
+  const canSetLayout = hasCommand(useCapabilities(), 'keyboard_set_layout')
 
   // Read the text from the form at submit time (no state copy to go stale).
   // The textarea keeps its text after Send.
@@ -43,32 +45,34 @@ export function KeyboardPage({ client }: { client: FcxClient }) {
           <input type="submit" value="Send" />
         </div>
       </form>
-      <form onSubmit={onLayout}>
-        <div class="flex items-stretch gap-2 px-4">
-          <label class="flex grow items-center gap-2">
-            <span class="text-sm">Layout</span>
-            <input
-              name="layout"
-              list="fcx-layouts"
-              value={layout}
-              onInput={(ev) => setLayoutText((ev.currentTarget as HTMLInputElement).value)}
-              autocapitalize="off"
-              autocomplete="off"
-              spellcheck={false}
-              class="grow min-w-0"
-            />
-          </label>
-          <datalist id="fcx-layouts">
-            {commonLayouts.map((l) => (
-              <option key={l} value={l} />
-            ))}
-          </datalist>
-          <input type="submit" value="Set" />
-        </div>
-        <p class="px-4 pt-1 text-xs text-neutral-400">
-          Must match the computer's keyboard layout, e.g. it, de(nodeadkeys).
-        </p>
-      </form>
+      {canSetLayout && (
+        <form onSubmit={onLayout}>
+          <div class="flex items-stretch gap-2 px-4">
+            <label class="flex grow items-center gap-2">
+              <span class="text-sm">Layout</span>
+              <input
+                name="layout"
+                list="fcx-layouts"
+                value={layout}
+                onInput={(ev) => setLayoutText((ev.currentTarget as HTMLInputElement).value)}
+                autocapitalize="off"
+                autocomplete="off"
+                spellcheck={false}
+                class="grow min-w-0"
+              />
+            </label>
+            <datalist id="fcx-layouts">
+              {commonLayouts.map((l) => (
+                <option key={l} value={l} />
+              ))}
+            </datalist>
+            <input type="submit" value="Set" />
+          </div>
+          <p class="px-4 pt-1 text-xs text-neutral-400">
+            Must match the computer's keyboard layout, e.g. it, de(nodeadkeys).
+          </p>
+        </form>
+      )}
       {message && <p class="p-4 text-sm text-yellow-500">{message}</p>}
     </div>
   )

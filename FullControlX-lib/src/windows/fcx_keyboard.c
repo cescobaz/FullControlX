@@ -28,3 +28,14 @@ int fcx_keyboard_set_layout(fcx_keyboard_t *keyboard, const char *layout) {
   (void)layout;
   return 1;
 }
+
+const char *fcx_keyboard_layout(fcx_keyboard_t *keyboard) {
+  (void)keyboard;
+  return 0;
+}
+
+int fcx_keyboard_symbols(const char **out, int cap) {
+  (void)out;
+  (void)cap;
+  return 0;
+}
