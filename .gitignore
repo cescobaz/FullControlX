@@ -8,3 +8,6 @@
 
 # Local secrets
 *.env
+
+# Xcode command-line builds (xcode/build.sh)
+/xcode/build/
