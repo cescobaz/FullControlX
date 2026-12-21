@@ -6,8 +6,7 @@ The web client cannot tell what the fcxd it talks to can do. Today:
 
 - Windows has no keyboard yet: typing answers `"keyboard_type_text failed"`.
 - `ui_apps` / `apps_observe` are disabled everywhere (future feature):
-  they answer `"command not implemented"`, and the Commands page breaks on
-  that (see `commands-page-ui-apps-error.md`).
+  they answer `"command not implemented"`.
 - Some key symbols exist only on some platforms (brightness has no Windows
   virtual key; Linux depends on the loaded keymap).
 
@@ -65,13 +64,11 @@ Add to the `system_info` payload (`Response.SystemInfo` in
 
 ## Web side (fcx-web)
 
-- `FullControlX.system_info/0` already returns `{:ok, info}`. Read
-  `info["capabilities"]` once (e.g. at Driver start, cached) rather than on
-  every page mount.
+- The UI already fetches `system_info` from `/<password>/info`
+  (`fetchInfo` in `fcx-web/ui/src/fcx.ts`). Fetch it once at load and share
+  `capabilities` with every page, rather than only on the Info page.
 - Hide or disable: the Keyboard page when `keyboard_type_text` is missing,
-  Tools buttons whose symbol is not in `keyboard_symbols`, the apps strip on
-  the Commands page when `ui_apps` is missing (this also fixes the crash in
-  `commands-page-ui-apps-error.md`).
+  Tools buttons whose symbol is not in `keyboard_symbols`.
 - Show `capabilities` on the Info page, which helps debugging.
 
 ## Tests

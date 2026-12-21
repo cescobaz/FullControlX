@@ -3,8 +3,8 @@
 ## Problem
 
 The Zig `JsonParser` (`fcxd/src/JsonParser.zig`) expects every request to end
-with a NUL byte, which is how the web app sends them
-(`Port.command(port, [data, 0])` in `fcx-web/lib/fullcontrol_x/driver.ex`).
+with a NUL byte, as the protocol says (`fcxd/README.md`; `fcx-web` adds the
+NUL to each WebSocket message before handing it to fcxd).
 
 `fcxd/test/test.input` has requests with no NUL between them (some on the same
 line, some separated by newlines). That was fine for the old json-c tokener, but

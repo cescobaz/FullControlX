@@ -1,6 +1,6 @@
 //! fcxd as a Zig library: the request pipeline (Runner) plus the input
 //! devices it drives. Exposed by build.zig as the "fcxd" module, so other
-//! Zig programs (fcx-web-zig) can embed fcxd without spawning the binary.
+//! Zig programs (fcx-web) can embed fcxd without spawning the binary.
 //!
 //!   var devices = fcxd.Devices.init();
 //!   defer devices.deinit();

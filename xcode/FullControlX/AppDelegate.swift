@@ -6,18 +6,22 @@
 //
 
 import Cocoa
+import Security
 
 @main
 class AppDelegate: NSObject, NSApplicationDelegate {
     
     var statusItem: NSStatusItem?
-    var elixirProcess: Process?
+    var serverProcess: Process?
     
-    var host: String = "localhost"
-    var port: Int32 = 4000
+    // fcx-web listens on every interface so phones on the LAN can reach it;
+    // the password in the URL keeps others out. The menu opens it locally.
+    let listenHost = "0.0.0.0"
+    let port: Int32 = 4043
+    lazy var password: String = loadOrCreatePassword()
     
     @objc func open(_ sender: Any) {
-        if let url = URL(string: "http://\(host):\(port)/") {
+        if let url = URL(string: "http://localhost:\(port)/\(password)/") {
             NSWorkspace.shared.open(url)
         }
     }
@@ -43,69 +47,60 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         return statusItem
     }
     
-    func runElixir(host: String, port: Int32) throws -> Process {
-        guard let driverURL = Bundle.main.url(forResource: "fcxd", withExtension: "") else {
-            throw NSError(domain: "Resource not found", code: 1)
+    /// The URL password, generated once per install and kept in the user
+    /// defaults. fcx-web accepts letters, digits and - . _ ~ : hex fits.
+    func loadOrCreatePassword() -> String {
+        let key = "fcxWebPassword"
+        if let saved = UserDefaults.standard.string(forKey: key), !saved.isEmpty {
+            return saved
         }
-        guard let exeURL = Bundle.main.url(forResource: "fullcontrol_x", withExtension: "", subdirectory: "fullcontrol_x/bin") else {
-            throw NSError(domain: "Resource not found", code: 2)
+        var bytes = [UInt8](repeating: 0, count: 16)
+        if SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) != errSecSuccess {
+            for i in bytes.indices { bytes[i] = UInt8.random(in: 0...255) }
         }
-        print("[INFO] driverURL \(driverURL), exeURL \(exeURL)")
-        
-        guard let supportDirectory = NSSearchPathForDirectoriesInDomains(.applicationSupportDirectory, .userDomainMask, true).first else {
-            throw NSError(domain: "Support Directory not found", code: 3)
+        let generated = bytes.map { String(format: "%02x", $0) }.joined()
+        UserDefaults.standard.set(generated, forKey: key)
+        return generated
+    }
+    
+    /// Starts the bundled fcx-web, which embeds fcxd (no separate driver).
+    func runServer() throws -> Process {
+        guard let exeURL = Bundle.main.url(forResource: "fcx-web", withExtension: "") else {
+            throw NSError(domain: "Resource not found: fcx-web", code: 1)
         }
-        guard let bundleId = Bundle.main.bundleIdentifier else {
-            throw NSError(domain: "bundleIdentifier not found", code: 3)
-        }
-        let appDirectory = "\(supportDirectory)/\(bundleId)"
-        
-        print("[INFO] appDir \(appDirectory)")
-        
-        let databasePath = "\(appDirectory)/sqlite.db"
-        print("[INFO] databasePath \(databasePath)")
-        
-        let filesPath = "\(appDirectory)/files"
-        if let url = URL(string: "file://\(filesPath)") {
-            try! FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        }
-        print("[INFO] filesPath \(filesPath)")
+        print("[INFO] fcx-web \(exeURL.path)")
         
         let process = Process()
-        process.environment = [
-            "FCXD_PATH" : driverURL.path,
-            "DATABASE_PATH" :
-                databasePath,
-            "FILES_PATH" :
-                filesPath,
-            "SECRET_KEY_BASE" : "tR+7w7T35Y9/NxvAKXGYrhD5dyBy/JwTATSWC/tMIesW/UphSNbDTF1bBtZ9kAyx",
-            "PORT" : "\(port)",
-            "PHX_HOST" : host,
-            "PHX_SERVER" : "true"
+        process.executableURL = exeURL
+        // Flags, not FCX_* variables, so a stray environment cannot override them.
+        process.arguments = [
+            "--host", listenHost,
+            "--port", "\(port)",
+            "--password", password,
         ]
-        process.arguments = ["start"]
-        process.launchPath = exeURL.path
-        process.launch()
+        process.terminationHandler = { p in
+            print("[ERROR] fcx-web exited with status \(p.terminationStatus)")
+        }
+        try process.run()
         
         return process
     }
     
     func applicationDidFinishLaunching(_ aNotification: Notification) {
-        // Insert code here to initialize your application
         statusItem = createStatusBarItem()
         do {
-            elixirProcess = try runElixir(host: host, port: port)
+            serverProcess = try runServer()
         } catch {
             print("[ERROR] \(error)")
         }
     }
     
     func applicationWillTerminate(_ aNotification: Notification) {
-        // Insert code here to tear down your application
         if let statusItem = statusItem {
             statusItem.statusBar?.removeStatusItem(statusItem)
         }
-        if let process = elixirProcess {
+        if let process = serverProcess, process.isRunning {
+            process.terminationHandler = nil
             process.terminate()
             process.waitUntilExit()
         }
@@ -114,7 +109,4 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
         return true
     }
-    
-    
 }
-

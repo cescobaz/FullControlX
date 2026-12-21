@@ -1,7 +1,11 @@
 # FullControl X - Driver
 
-`fcxd` simulates a keyboard and a mouse. The web app (`fcx-web`) starts it and
-sends it requests over standard I/O.
+`fcxd` simulates a keyboard and a mouse. It is two things:
+
+* a Zig library (the `fcxd` module), which the web server (`../fcx-web`)
+  embeds;
+* a standalone program that takes requests on standard input and writes the
+  responses to standard output (described below).
 
 Request parsing and handling are written in Zig (`src/*.zig`); the
 OS-specific device code is C or Objective-C (`src/linux`, `src/mac`,
@@ -107,7 +111,7 @@ zig build
 or use the script [build.sh](build.sh). Then run `zig-out/bin/FullControlX`.
 
 From the repository root, `zig build` also builds `fcxd` (into the root
-`zig-out/bin/`) together with the web app.
+`zig-out/bin/`) together with `fcx-web`.
 
 ### Windows
 

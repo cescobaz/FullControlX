@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+/* Same look as the old Elixir web app. */
+@theme {
+  --color-base-300: oklch(23.219% 0.004 308.229);
+  --color-divider: var(--color-neutral-700);
+}
+
+@layer components {
+  h2 {
+    @apply text-xl font-semibold;
+  }
+
+  a,
+  a:link,
+  a:visited,
+  a:hover,
+  a:active {
+    @apply underline text-yellow-500;
+  }
+
+  [type='submit'],
+  [type='button'],
+  button,
+  .button {
+    @apply block text-yellow-500 border border-divider px-3 py-2 rounded-none;
+  }
+
+  [type='submit']:active,
+  [type='button']:active,
+  button:active,
+  .button:active {
+    @apply bg-base-300;
+  }
+
+  textarea {
+    @apply h-40 px-3 py-2 bg-neutral-900 rounded-none border border-divider select-text;
+  }
+
+  input[type='text'],
+  input:not([type]) {
+    @apply px-3 py-2 bg-neutral-900 rounded-none border border-divider select-text;
+  }
+
+  input:not([type]):focus,
+  input[type='text']:focus,
+  textarea:focus {
+    @apply ring-0 ring-offset-0 outline-0 border-yellow-500;
+  }
+
+  .icon > svg {
+    @apply w-full h-full;
+  }
+}

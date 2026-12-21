@@ -24,3 +24,11 @@ What can break on macOS:
 
 On a Mac: `zig build`, then `zig build run`, then try mouse, keyboard and
 `system_info` from the web UI.
+
+Also check, on a Mac:
+
+- `fcx-web` embeds fcxd as a library and never runs a `CFRunLoop` on the main
+  thread, while the standalone fcxd (`src/mac/main.m`) does. Check that mouse
+  and keyboard events still work without it.
+- The Xcode wrapper app (`xcode/`) builds `fcx-web` in its build phase and
+  starts it on launch. Build it, launch it, open the menu's URL.

@@ -1,13 +1,19 @@
 # FullControlX - Xcode Mac App
 
-This is the Xcode Mac App project. It is just a "wrapper app" that includes `fcxd` and `fcx-web` and exposes a minimal UI for the end user.
+This is the Xcode Mac App project. It is just a "wrapper app" that includes `fcx-web` and exposes a minimal UI for the end user.
 It is an App without Dock icon, but with a status bar menu.
 
-On launch it starts the `fcx-web` release with `fcxd` from the app bundle
-(see `FullControlX/AppDelegate.swift`), storing its data in
-`~/Library/Application Support/<bundle id>/`. The menu opens the web app
-(`http://localhost:4000/`) or quits, which also stops the server.
+The build phase runs `zig build -Doptimize=ReleaseSafe` in `../fcx-web` (so
+Zig, Node.js and pnpm must be in `/opt/homebrew/bin` or on the `PATH`) and
+copies `fcx-web` into the app bundle. `fcx-web` embeds `fcxd`, so there is
+no separate driver binary.
 
-Known issue: `AppDelegate.swift` hard-codes `SECRET_KEY_BASE`, so every install
-shares the same secret. It should be generated once per install (see
-`../tasks/windows-user-app.md`, which plans the same app for Windows).
+On launch it starts `fcx-web` (see `FullControlX/AppDelegate.swift`) on
+`0.0.0.0:4043`, so phones on the local network can reach it, with a random
+URL password generated once per install and kept in the user defaults. The
+menu opens the web app (`http://localhost:4043/<password>/`; its Info page
+shows the QR code for the phone) or quits, which also stops the server.
+
+Not tested on a Mac yet: the macOS build of `fcxd` is unverified (see
+`../tasks/macos-build-untested.md`), and `fcx-web` has only been built and
+run on Linux.

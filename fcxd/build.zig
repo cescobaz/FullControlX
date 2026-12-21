@@ -159,7 +159,7 @@ pub fn build(b: *std.Build) void {
     if (sdk_include) |p| c_headers.addSystemIncludePath(p);
     const c_mod = c_headers.createModule();
 
-    // fcxd as a Zig library, for other Zig programs (fcx-web-zig) that take
+    // fcxd as a Zig library, for other Zig programs (fcx-web) that take
     // this package as a dependency: `dep.module("fcxd")`. Root is
     // src/fcxd.zig (Runner, Request, Response, Devices, c). It carries the C
     // lib and the system libraries, so importing it is enough to link.

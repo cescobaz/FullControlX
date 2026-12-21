@@ -24,7 +24,8 @@ It works on Linux and macOS; Windows support is in progress.
 ## Requirements
 
 * [Zig](https://ziglang.org/) 0.17
-* [Elixir](https://elixir-lang.org/) 1.14 or newer, with Erlang/OTP
+* [Node.js](https://nodejs.org/) and [pnpm](https://pnpm.io/), at build time
+  only, for the web UI (skip them with `-Dui=false`)
 * Linux: `libxkbcommon` and `xkeyboard-config`, and write access to
   `/dev/uinput`
 
@@ -38,22 +39,33 @@ From the repository root:
 zig build run
 ```
 
-This builds `fcxd` into `zig-out/bin/`, fetches and compiles the web app
-dependencies (`mix deps.get`, `mix compile`) and starts the Phoenix server.
-When it is up, it prints a QR code and the URL in the console: scan it with
-your phone or open the URL in a browser. The server listens on port 4042, on
-all network interfaces, so your phone can reach it on the local network.
+This builds `fcxd` and `fcx-web` into `zig-out/bin/` and starts `fcx-web`.
+It prints the URL, with a random password in its path. By default it only
+listens on 127.0.0.1; to reach it from your phone on the local network:
 
-`zig build` alone builds everything without starting the server.
+```sh
+zig build run -- --host 0.0.0.0
+```
+
+Then open the printed URL with your machine's LAN address, or open it on the
+computer and scan the QR code on the Info page. See
+[fcx-web/README.md](fcx-web/README.md) for the port, the password and the
+other options.
+
+`zig build` alone builds everything without starting the server, and
+`zig build test` runs the tests. On Arch Linux, the `fcx-web` AUR package
+(`aur/fcx-web`) installs it with a systemd user service.
 
 ### Windows (cross-compiled from Linux or macOS)
 
-The root build does not target Windows yet. Build the two Windows programs on
-their own; both cross-compile with nothing else installed:
+The root build does not target Windows yet. Build the Windows programs on
+their own; they cross-compile with nothing else installed (Node.js and pnpm
+only for the web UI):
 
 ```sh
-cd fcxd && zig build -Dtarget=x86_64-windows-gnu   # fcxd/zig-out/bin/FullControlX.exe
-cd windows/FullControlX && zig build                 # tray app, zig-out/bin/FullControlX.exe
+cd fcx-web && zig build -Dtarget=x86_64-windows-gnu  # fcx-web/zig-out/bin/fcx-web.exe
+cd fcxd && zig build -Dtarget=x86_64-windows-gnu     # fcxd/zig-out/bin/FullControlX.exe
+cd windows/FullControlX && zig build                   # tray app, zig-out/bin/FullControlX.exe
 ```
 
 ## Architecture
@@ -67,16 +79,10 @@ cd windows/FullControlX && zig build                 # tray app, zig-out/bin/Ful
       │
       │ HTTP websocket
 ┌─────▼─────┐
-│           │
 │  fcx-web  │
-│           │
-└─────┬─────┘
-      │
-      │ std I/O (NUL-framed JSON)
-┌─────▼─────┐
-│           │
-│   fcxd    │
-│           │
+│ ┌───────┐ │
+│ │ fcxd  │ │  (Zig library)
+│ └───────┘ │
 └─────┬─────┘
       │
       │ C API
@@ -90,8 +96,10 @@ cd windows/FullControlX && zig build                 # tray app, zig-out/bin/Ful
 ## Repository structure
 
 * `fcxd` (FullControlX Driver): talks to the OS to move the mouse and type. Request handling is in Zig; the OS-specific code is C (Linux, Windows) and Objective-C (macOS)
-* `fcx-web` (FullControlX WebApp): an Elixir Phoenix LiveView web app that launches `fcxd` and talks to it
-* `xcode`: the macOS wrapper app (status bar menu) that embeds `fcxd` and `fcx-web`
+* `fcxd` also builds as a standalone program that takes NUL-framed JSON requests on standard input
+* `fcx-web` (FullControlX WebApp): the web server and phone UI, in Zig and Preact; it embeds `fcxd` as a library
+* `xcode`: the macOS wrapper app (status bar menu) that bundles and starts `fcx-web`
+* `aur/fcx-web`: the Arch Linux (AUR) package of `fcx-web`
 * `windows/FullControlX`: the Windows tray app, the future Windows wrapper (still a skeleton)
 * `tasks`: known problems and planned work, one markdown file each
 
@@ -100,4 +108,4 @@ If you need more details please read the README.md in each subfolder.
 ## Roadmap
 
 * Publish a Mac App release ready to use for Intel and Apple Silicon (a .dmg image)
-* Finish Windows support: keyboard, and a tray app that runs `fcx-web` and `fcxd` (see `tasks/`)
+* Finish Windows support: keyboard, and a tray app that runs `fcx-web` (see `tasks/`)
