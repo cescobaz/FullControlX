@@ -30,7 +30,7 @@ void NotifyIconCreate(_In_ HWND hWnd) {
   nid.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE | NIF_SHOWTIP;
   nid.uCallbackMessage = NOTIFY_ICON_MSG;
   StringCchCopyW(nid.szTip, ARRAYSIZE(nid.szTip), APP_NAME);
-  LoadIconMetric(GetModuleHandleW(NULL), MAKEINTRESOURCEW(IDI_ICON1), LIM_SMALL,
+  LoadIconMetric(GetModuleHandleW(NULL), MAKEINTRESOURCEW(IDI_TRAY), LIM_SMALL,
                  &nid.hIcon);
 
   // When Explorer is not ready this fails, and "TaskbarCreated" comes later.
