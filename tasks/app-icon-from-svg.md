@@ -16,7 +16,9 @@ a box with round corners and a shadow.
   hand is the favicon. Vite inlines the SVG from `assets/` into the page.
 - macOS: `xcode/icons.sh` makes the PNGs of
   `xcode/FullControlX/Assets.xcassets/AppIcon.appiconset/` from
-  `xcode/app-icon.svg`, the icon in Apple's template.
+  `xcode/app-icon.svg`, the icon in Apple's template. It also makes the
+  status bar icon, `StatusBarIcon.imageset`: the hand in black, 14 points
+  tall, a template image that macOS tints for the menu bar.
 - Windows: `windows/FullControlX/icons.sh` makes, from the vectors,
   - `app.ico` (from `app-icon.svg`: the square with round corners, no margin
     nor shadow), the icon of `FullControlX.exe`;

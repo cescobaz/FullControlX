@@ -35,7 +35,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func createStatusBarItem() -> NSStatusItem {
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.toolTip = "FullControlX"
-        statusItem.button?.title = "FCX"
+        // The hand, a template image: macOS tints it for a light or dark menu bar.
+        if let icon = NSImage(named: "StatusBarIcon") {
+            icon.isTemplate = true
+            statusItem.button?.image = icon
+        } else {
+            statusItem.button?.title = "FCX"
+        }
         
         let statusItemMenu = NSMenu(title: "FullControlX")
         statusItem.menu = statusItemMenu
