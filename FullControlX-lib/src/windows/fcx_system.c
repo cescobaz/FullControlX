@@ -1,9 +1,18 @@
+/**
+ * @file
+ * @brief System details on Windows.
+ */
+
 #include "../fcx_system.h"
 #include <stdio.h>
 #include <windows.h>
 
-// RtlGetVersion reports the real Windows version; GetVersionEx lies to apps
-// without a compatibility manifest. Looked up at runtime from ntdll.
+/**
+ * @brief The type of RtlGetVersion(), looked up at runtime from ntdll.
+ *
+ * It reports the real Windows version; GetVersionEx() lies to apps without a
+ * compatibility manifest.
+ */
 typedef LONG(WINAPI *rtl_get_version_fn)(OSVERSIONINFOW *);
 
 /**

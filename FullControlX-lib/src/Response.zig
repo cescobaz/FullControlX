@@ -13,15 +13,23 @@ payload: ?Payload = null,
 
 /// Data content per response kind. A union so it can grow.
 pub const Payload = union(enum) {
+    /// Answers `system_info`.
     system_info: SystemInfo,
 };
 
+/// System details, as in fcx_system.h: a string is empty when not known.
 pub const SystemInfo = struct {
+    /// Name and version of the OS.
     os_version: []const u8,
+    /// Account name.
     username: []const u8,
+    /// Name of the person. On Windows the account name.
     full_user_name: []const u8,
+    /// Path of the home directory.
     home_directory: []const u8,
+    /// Name of the computer.
     hostname: []const u8,
+    /// What the devices can do.
     capabilities: Capabilities,
 };
 
@@ -36,6 +44,7 @@ pub const Capabilities = struct {
     /// Null when there is no keyboard.
     keyboard: ?Keyboard = null,
 
+    /// What the keyboard can type.
     pub const Keyboard = struct {
         /// The names `keyboard_type_symbol` accepts.
         symbols: []const []const u8,

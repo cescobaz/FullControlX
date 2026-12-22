@@ -1,8 +1,13 @@
-#include "../fcx_keyboard.h"
+/**
+ * @file
+ * @brief The keyboard on Windows: not implemented yet.
+ *
+ * fcx_keyboard_create() returns NULL (no device), and the typing functions
+ * report failure, so requests get an error response instead of silently doing
+ * nothing.
+ */
 
-// Not implemented on Windows yet. create returns NULL (no device), and the
-// typing functions report failure, so requests get an error response instead
-// of silently doing nothing.
+#include "../fcx_keyboard.h"
 
 fcx_keyboard_t *fcx_keyboard_create(const char *keymap_name) {
   (void)keymap_name;

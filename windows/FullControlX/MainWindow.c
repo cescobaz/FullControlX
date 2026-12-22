@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief The main window and its message loop. Still a skeleton.
+ */
+
 #include "MainWindow.h"
 #include "NotifyIcon.h"
 #include <windows.h>
@@ -61,7 +66,9 @@ LRESULT CALLBACK WndProc(
     return 0;
 }
 
+/** @brief The name of the window class. */
 static TCHAR szWindowClass[] = _T("DesktopApp");
+/** @brief The title of the window. */
 static TCHAR szTitle[] = _T("Windows Desktop Guided Tour Application");
 
 int MainWindowCreate(_In_ HINSTANCE hInstance, _In_ int nShowCmd) {

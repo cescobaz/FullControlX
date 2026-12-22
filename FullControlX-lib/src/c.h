@@ -1,5 +1,11 @@
-// C headers the Zig sources use, translated once by build.zig into the "c"
-// module (Zig 0.17 removed @cImport). Import it with: const c = @import("c");
+/**
+ * @file
+ * @brief The C headers the Zig sources use.
+ *
+ * Translated once by build.zig into the "c" module (Zig 0.17 removed
+ * \@cImport). Import it with: const c = \@import("c");
+ */
+
 #include <locale.h>
 
 #include "fcx_keyboard.h"

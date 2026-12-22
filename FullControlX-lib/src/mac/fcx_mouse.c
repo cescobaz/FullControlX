@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief The mouse on macOS: events posted to the HID system.
+ */
+
 #include "../fcx_mouse.h"
 #include "fcx_io_hid.h"
 #include <CoreGraphics/CoreGraphics.h>
@@ -8,8 +13,9 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+/** @brief The mouse device on macOS, behind fcx_mouse_t. */
 struct fcx_mouse {
-  io_connect_t hid_connect;
+  io_connect_t hid_connect; /**< From fcx_io_hid_connect(), not owned. */
 };
 
 fcx_mouse_t *fcx_mouse_create() {

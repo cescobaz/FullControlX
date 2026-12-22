@@ -17,13 +17,17 @@ const log = std.log.scoped(.app);
 
 const App = @This();
 
+/// Held while a command runs on the devices.
 mutex: FifoMutex = .init,
+/// The mouse and keyboard. Use them through `run`, never directly.
 devices: fcx.Devices,
 
+/// Creates the devices.
 pub fn init() App {
     return .{ .devices = fcx.Devices.init() };
 }
 
+/// Frees the devices. No request may be running.
 pub fn deinit(app: *App) void {
     app.devices.deinit();
 }

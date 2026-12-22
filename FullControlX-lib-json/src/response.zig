@@ -26,6 +26,7 @@ pub fn stringifyInvalidAlloc(allocator: std.mem.Allocator, reason: request.Inval
 pub const Json = struct {
     response: Response,
 
+    /// Called by std.json.Stringify.
     pub fn jsonStringify(self: Json, jw: anytype) !void {
         const r = self.response;
         try jw.beginObject();

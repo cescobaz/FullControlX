@@ -12,10 +12,12 @@ const Password = @This();
 
 /// The password as it appears in URLs.
 text: []const u8,
+/// SHA-256 of `text`, what `matches` compares.
 digest: [Sha256.digest_length]u8,
 
 /// Random bytes in a generated password: 128 bits.
 const random_len = 16;
+/// The length of a generated password, in characters.
 pub const generated_len = std.base64.url_safe_no_pad.Encoder.calcSize(random_len);
 
 /// Uses `text` as is. It must be URL-safe (see `isValid`).
@@ -34,6 +36,7 @@ pub fn generate(io: Io, buf: *[generated_len]u8) !Password {
     return fromText(buf) catch unreachable;
 }
 
+/// The length of the longest password allowed.
 pub const max_len = 128;
 
 /// 1 to max_len RFC 3986 unreserved characters, so the password never
@@ -47,6 +50,8 @@ pub fn isValid(text: []const u8) bool {
     return true;
 }
 
+/// Whether `candidate` is the password. Takes the same time wherever they
+/// differ.
 pub fn matches(self: *const Password, candidate: []const u8) bool {
     var digest: [Sha256.digest_length]u8 = undefined;
     Sha256.hash(candidate, &digest, .{});

@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief The mouse on Linux: a virtual device made with uinput.
+ */
+
 #include "../fcx_mouse.h"
 #include "../logger.h"
 #include <bits/time.h>
@@ -13,11 +18,13 @@
 #include <time.h>
 #include <unistd.h>
 
+/** @brief The mouse device on Linux, behind fcx_mouse_t. */
 struct fcx_mouse {
-  struct uinput_setup usetup;
-  int fd;         // -1 until /dev/uinput could be opened
-  int open_errno; // last open error, to log each one once
-  struct timespec last_wheel_ts;
+  struct uinput_setup usetup;    /**< Name and ids of the uinput device. */
+  int fd;                        /**< -1 until /dev/uinput could be opened. */
+  int open_errno;                /**< Last open error, to log each one once. */
+  struct timespec last_wheel_ts; /**< When the last wheel step was sent, in
+                                      CPU time of the process. */
 };
 
 /**

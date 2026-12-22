@@ -25,6 +25,7 @@ pub fn init() Devices {
     };
 }
 
+/// Frees both devices.
 pub fn deinit(self: *Devices) void {
     if (self.keyboard) |k| c.fcx_keyboard_free(k);
     if (self.mouse) |m| c.fcx_mouse_free(m);

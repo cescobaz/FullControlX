@@ -30,6 +30,7 @@ const log = std.log.scoped(.web);
 /// placeholder page when built with -Dui=false. See build.zig.
 const ui_index_html = @embedFile("ui_index_html");
 
+/// Where to listen without flags or environment: this computer only.
 const default_host = "127.0.0.1";
 const default_port: u16 = 4043;
 
@@ -38,10 +39,12 @@ const default_port: u16 = 4043;
 const read_buffer_len = 64 * 1024;
 const write_buffer_len = 16 * 1024;
 
+/// Environment variables, used when the flag is not given.
 const password_env = "FCX_PASSWORD";
 const host_env = "FCX_HOST";
 const port_env = "FCX_PORT";
 
+/// The --help text.
 const usage =
     \\Usage: FullControlX-web [--host ADDR] [--port PORT] [--password PW]
     \\
@@ -57,12 +60,15 @@ const usage =
     \\
 ;
 
+/// The command line flags. Null: not given.
 const Options = struct {
     host: ?[]const u8 = null,
     port: ?u16 = null,
     password: ?[]const u8 = null,
 };
 
+/// Reads the flags, skipping the program name. `error.Help` when help is
+/// asked for.
 fn parseArgs(args: []const [:0]const u8) !Options {
     var opts: Options = .{};
     var i: usize = 1;
@@ -89,6 +95,8 @@ fn parseArgs(args: []const [:0]const u8) !Options {
     return opts;
 }
 
+/// Reads the settings, creates the devices, and serves until the process is
+/// stopped. Bad settings exit with status 2.
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
     const gpa = init.gpa;
@@ -272,6 +280,7 @@ fn handleRequest(ctx: *const Ctx, request: *http.Server.Request) !bool {
     return true;
 }
 
+/// Answers with a plain text body.
 fn respondText(request: *http.Server.Request, status: http.Status, body: []const u8) !void {
     try request.respond(body, .{
         .status = status,

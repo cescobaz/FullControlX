@@ -1,15 +1,28 @@
+/**
+ * @file
+ * @brief The mouse on Windows, with SendInput().
+ *
+ * Windows needs no device setup: SendInput() injects into the current desktop.
+ */
+
 #include "../fcx_mouse.h"
 #include <string.h>
 #include <windows.h>
 
-// Windows needs no device setup: SendInput injects into the current desktop.
-// The handle only exists to satisfy the shared API, so it points at a static
-// placeholder (non-NULL, so fcx_app can tell creation succeeded).
+/**
+ * @brief What every fcx_mouse_t points at.
+ *
+ * The handle only exists to satisfy the shared API. It is not NULL, so
+ * Devices.zig can tell that creation succeeded.
+ */
 static int fcx_mouse_placeholder;
 
-// Wheel amount per scroll event. WHEEL_DELTA (120) is one full notch (about 3
-// lines); trackpad gestures send many small events, so a quarter notch keeps
-// scrolling smooth.
+/**
+ * @brief Wheel amount per scroll event.
+ *
+ * WHEEL_DELTA (120) is one full notch (about 3 lines); trackpad gestures send
+ * many small events, so a quarter notch keeps scrolling smooth.
+ */
 #define FCX_WHEEL_STEP (WHEEL_DELTA / 4)
 
 fcx_mouse_t *fcx_mouse_create() { return &fcx_mouse_placeholder; }

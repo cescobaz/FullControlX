@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief The main window of the tray app.
+ */
+
 #include <tchar.h>
 #include <windows.h>
 

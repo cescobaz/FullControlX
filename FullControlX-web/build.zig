@@ -1,11 +1,12 @@
+//! FullControlX-web: the HTTP server (web UI, /info, WebSocket /ws),
+//! on FullControlX-lib and FullControlX-lib-json.
+//!   zig build             -> zig-out/bin/FullControlX-web, web UI embedded
+//!   zig build -Dui=false  -> same, without the web UI (no Node.js needed)
+//!   zig build run -- -p 4043
+//!   zig build test        -> Zig tests, plus the UI's type check and tests
 const std = @import("std");
 
-// FullControlX-web: the HTTP server (web UI, /info, WebSocket /ws),
-// on FullControlX-lib and FullControlX-lib-json.
-//   zig build             -> zig-out/bin/FullControlX-web, web UI embedded
-//   zig build -Dui=false  -> same, without the web UI (no Node.js needed)
-//   zig build run -- -p 4043
-//   zig build test        -> Zig tests, plus the UI's type check and tests
+/// Called by `zig build`: declares the options, artifacts and steps above.
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});

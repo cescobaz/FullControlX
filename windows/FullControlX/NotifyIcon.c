@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief The tray icon and its menu, with Shell_NotifyIcon().
+ */
+
 #include "NotifyIcon.h"
 #include <windows.h>
 #include <shellapi.h>
@@ -6,8 +11,10 @@
 #include <strsafe.h>
 #include "resource.h"
 
+/** @brief The message the tray icon sends to its window. */
 #define NOTIFICATION_TRAY_ICON_MSG (WM_USER + 0x100)
 
+/** @brief The id of the tray icon in its window. */
 static UINT notifyIconId = 42;
 
 void NotifyIconCreate(_In_ HINSTANCE hInstance, _In_ HWND hWnd) {
@@ -36,7 +43,9 @@ void NotifyIconRemove(_In_ HWND hWnd) {
 }
 
 
+/** @brief Menu command: quit the app. */
 #define IDM_EXIT 100
+/** @brief Menu command: open the project page. */
 #define IDM_FULLCONTROL_X 101
 
 boolean NotifyIconHandleMsg(_In_ HWND   hWnd,

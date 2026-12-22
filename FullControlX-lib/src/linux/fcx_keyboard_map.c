@@ -1,11 +1,19 @@
+/**
+ * @file
+ * @brief The key names of Linux, see fcx_keyboard_map.h.
+ */
+
 #include <linux/input-event-codes.h>
 
+/** @brief The size of the table: the highest evdev key code in it, plus 1. */
 #define SYMBOLS_COUNT (KEY_MICMUTE + 1)
 
+/** @brief The names by key code, see fcx_keyboard_map_symbols(). */
 static char *_fcx_keyboard_map_symbols[SYMBOLS_COUNT];
 
 int fcx_keyboard_map_symbols_size() { return SYMBOLS_COUNT; }
 
+/** @brief Whether the table is filled. */
 static int _fcx_keyboard_map_symbols_initialized = 0;
 
 char **fcx_keyboard_map_symbols() {

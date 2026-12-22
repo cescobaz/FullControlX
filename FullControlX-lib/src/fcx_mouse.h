@@ -1,10 +1,20 @@
+/**
+ * @file
+ * @brief Move the pointer, click and scroll.
+ *
+ * One implementation per platform: linux/fcx_mouse.c, mac/fcx_mouse.c and
+ * windows/fcx_mouse.c. Not thread-safe.
+ */
+
 #pragma once
 
+/** @brief A mouse device. Opaque: each platform has its own struct. */
 typedef void fcx_mouse_t;
 
+/** @brief A position on the screen, in pixels. */
 typedef struct {
-  int x;
-  int y;
+  int x; /**< Distance from the left edge. */
+  int y; /**< Distance from the top edge. */
 } fcx_mouse_location_t;
 
 /**

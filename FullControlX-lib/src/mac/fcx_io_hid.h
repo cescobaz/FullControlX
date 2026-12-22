@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief The HID system connection the mouse and keyboard events go through.
+ */
+
 #include <IOKit/IOKitLib.h>
 
 /**

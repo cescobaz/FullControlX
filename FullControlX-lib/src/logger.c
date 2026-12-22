@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief Writes the log lines, see logger.h.
+ */
+
 #include "logger.h"
 #include <stdarg.h>
 #include <stdio.h>

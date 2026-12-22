@@ -23,8 +23,10 @@ serving: std.atomic.Value(u32) = .init(0),
 /// Threads sleeping (or about to sleep) on `serving`.
 waiters: std.atomic.Value(u32) = .init(0),
 
+/// An unlocked mutex.
 pub const init: FifoMutex = .{};
 
+/// Takes a ticket and waits for its turn. Not reentrant.
 pub fn lock(m: *FifoMutex, io: Io) void {
     const ticket = m.next.fetchAdd(1, .monotonic); // wraps, fine: only == is used
     if (m.serving.load(.acquire) == ticket) {
@@ -42,6 +44,7 @@ pub fn lock(m: *FifoMutex, io: Io) void {
     }
 }
 
+/// Hands the lock to the next ticket. Only the holder may call it.
 pub fn unlock(m: *FifoMutex, io: Io) void {
     _ = m.serving.fetchAdd(1, .seq_cst);
     // Wake all: only the waiter holding the next ticket proceeds, the

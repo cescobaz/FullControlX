@@ -1,29 +1,45 @@
+/**
+ * @file
+ * @brief Builds and searches the table of a layout, see fcx_xkb_table.h.
+ */
+
 #include "fcx_xkb_table.h"
 #include <stdlib.h>
 #include <string.h>
 #include <xkbcommon/xkbcommon-names.h>
 #include <xkbcommon/xkbcommon.h>
 
-// xkb key codes are evdev key codes + 8 (an X11 legacy).
+/** @brief xkb key codes are evdev key codes + 8 (an X11 legacy). */
 #define EVDEV_OFFSET 8
-// Only keys below this: the uinput keyboard enables key codes 1..255, and
-// above are media keys (KEY_EURO, KEY_NUMERIC_1...) that apps rarely map.
+/**
+ * @brief Only keys below this are used.
+ *
+ * The uinput keyboard enables key codes 1..255, and above are media keys
+ * (KEY_EURO, KEY_NUMERIC_1...) that apps rarely map.
+ */
 #define MAX_KEYCODE 256
-// Enough for any real key: a level is rarely reached by more than a few masks.
+/**
+ * @brief How many masks to read for each level of a key.
+ *
+ * Enough for any real key: a level is rarely reached by more than a few masks.
+ */
 #define MAX_MASKS 16
 
+/** @brief The characters a layout can type. */
 struct fcx_xkb_table {
-  struct fcx_xkb_key *keys; // sorted by utf32, one entry per character
-  uint32_t len;
+  struct fcx_xkb_key *keys; /**< Sorted by utf32, one entry per character. */
+  uint32_t len;             /**< The number of entries in `keys`. */
 };
 
+/** @brief What fcx_xkb_table_new() collects while it goes over the keys. */
 struct builder {
-  struct xkb_keymap *keymap;
-  xkb_mod_mask_t shift;   // mask of Shift
-  xkb_mod_mask_t altgr;   // mask of AltGr: LevelThree and/or Mod5
-  struct fcx_xkb_key *keys;
-  uint32_t len, cap;
-  int failed;
+  struct xkb_keymap *keymap; /**< The keymap of the layout. */
+  xkb_mod_mask_t shift;      /**< Mask of Shift. */
+  xkb_mod_mask_t altgr;      /**< Mask of AltGr: LevelThree and/or Mod5. */
+  struct fcx_xkb_key *keys;  /**< Keys found so far; a character can repeat. */
+  uint32_t len;              /**< The number of entries in `keys`. */
+  uint32_t cap;              /**< The number of entries `keys` has room for. */
+  int failed;                /**< 1: out of memory, some keys are missing. */
 };
 
 /**

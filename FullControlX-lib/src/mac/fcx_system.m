@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief System details on macOS, from Foundation.
+ */
+
 #include "../fcx_system.h"
 #include <Foundation/Foundation.h>
 #include <stdio.h>

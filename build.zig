@@ -1,14 +1,15 @@
+//! Root build: the whole project.
+//!   zig build                -> zig-out/bin/FullControlX-web (web UI embedded)
+//!   zig build -Dui=false     -> same, without the web UI (no Node.js)
+//!   zig build run            -> the above, then start FullControlX-web
+//!   zig build run -- --host 0.0.0.0   (flags go to FullControlX-web, see its README)
+//!   zig build test           -> the tests of every package
+//!
+//! Packages: FullControlX-lib (the core), FullControlX-lib-json (its JSON
+//! wire format) and FullControlX-web (the web server, on both).
 const std = @import("std");
 
-// Root build: the whole project.
-//   zig build                -> zig-out/bin/FullControlX-web (web UI embedded)
-//   zig build -Dui=false     -> same, without the web UI (no Node.js)
-//   zig build run            -> the above, then start FullControlX-web
-//   zig build run -- --host 0.0.0.0   (flags go to FullControlX-web, see its README)
-//   zig build test           -> the tests of every package
-//
-// Packages: FullControlX-lib (the core), FullControlX-lib-json (its JSON
-// wire format) and FullControlX-web (the web server, on both).
+/// Called by `zig build`: declares the options, artifacts and steps above.
 pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
     const ui = b.option(bool, "ui", "Build and embed FullControlX-web's web UI (needs Node.js and pnpm; default true)") orelse true;

@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief The icon in the notification area (tray) and its menu.
+ */
+
 #include <tchar.h>
 #include <windows.h>
 

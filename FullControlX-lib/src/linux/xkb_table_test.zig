@@ -4,8 +4,10 @@
 const std = @import("std");
 const c = @import("c");
 
+/// The key a character is expected on.
 const Key = struct { code: u16, shift: bool = false, altgr: bool = false };
 
+/// Runs `f` with the table of `layout`.
 fn withTable(layout: [:0]const u8, f: fn (*c.fcx_xkb_table) anyerror!void) !void {
     const ctx = c.xkb_context_new(c.XKB_CONTEXT_NO_FLAGS) orelse return error.NoXkbContext;
     defer c.xkb_context_unref(ctx);
@@ -14,6 +16,7 @@ fn withTable(layout: [:0]const u8, f: fn (*c.fcx_xkb_table) anyerror!void) !void
     try f(table);
 }
 
+/// Fails unless `char` is typed by `want`.
 fn expectKey(table: *c.fcx_xkb_table, char: u21, want: Key) !void {
     const k = c.fcx_xkb_table_find(table, char) orelse {
         std.debug.print("U+{X:0>4} not found\n", .{char});
@@ -24,6 +27,7 @@ fn expectKey(table: *c.fcx_xkb_table, char: u21, want: Key) !void {
     try std.testing.expectEqual(want.altgr, k.*.altgr != 0);
 }
 
+/// Fails if the layout can type `char`.
 fn expectMissing(table: *c.fcx_xkb_table, char: u21) !void {
     try std.testing.expect(c.fcx_xkb_table_find(table, char) == null);
 }

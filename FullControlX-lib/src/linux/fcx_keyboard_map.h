@@ -1,4 +1,7 @@
-
+/**
+ * @file
+ * @brief Key names, such as "volumeup", to evdev key codes.
+ */
 
 /**
  * @brief Get the table of key names, built on the first call.

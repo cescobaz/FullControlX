@@ -1,8 +1,9 @@
+//! FullControlX-lib: the device code (C / Objective-C per OS) and the Zig
+//! Request/Response core, as the "FullControlX-lib" module. No executable.
+//!   zig build test   -> the Zig tests (plus the xkb layout tables on Linux)
 const std = @import("std");
 
-// FullControlX-lib: the device code (C / Objective-C per OS) and the Zig
-// Request/Response core, as the "FullControlX-lib" module. No executable.
-//   zig build test   -> the Zig tests (plus the xkb layout tables on Linux)
+/// Called by `zig build`: declares the options, artifacts and steps above.
 pub fn build(b: *std.Build) void {
     const host_is_darwin = @import("builtin").os.tag.isDarwin();
 

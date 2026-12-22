@@ -1,3 +1,11 @@
+/**
+ * @file
+ * @brief The keyboard on macOS: events posted to the HID system.
+ *
+ * Text is typed with the keys of the input source that is current when the
+ * device is created.
+ */
+
 #include "../fcx_keyboard.h"
 #include "../logger.h"
 #include "fcx_io_hid.h"
@@ -17,34 +25,47 @@
 #include <unistd.h>
 #include <wchar.h>
 
+/** @brief The longest text read for one key, in UTF-16 units. */
 #define UNICODE_STRING_MAX_LEN 3
 
 // The Carbon key modifiers parameter is a UInt32, not a UInt16. But
 // EventModifiers is UInt16. However activeFlag and btnState make no
 // sense and they use the first 8 bits. So I shift of 8 bits.
-static UInt32 shift = shiftKey >> 8;                             // 0x0002;
-static UInt32 option = optionKey >> 8;                           // 0x0008;
-static UInt32 option_shift = (shiftKey >> 8) | (optionKey >> 8); // 0x000A;
+/** @brief Shift, 0x0002. */
+static UInt32 shift = shiftKey >> 8;
+/** @brief Option, 0x0008. */
+static UInt32 option = optionKey >> 8;
+/** @brief Option and Shift, 0x000A. */
+static UInt32 option_shift = (shiftKey >> 8) | (optionKey >> 8);
 
+/** @brief A key with its modifiers, and the text it types. */
 struct fcx_keyboard_keycode_mapping {
-  // The encoding seems to be NSUTF16LittleEndianStringEncoding, indeed the
-  // following works:
-  /*
+  /**
+   * @brief The text the key types.
+   *
+   * The encoding seems to be NSUTF16LittleEndianStringEncoding, indeed the
+   * following works:
+   *
+   * @code
    * [[NSString alloc] initWithBytes:unicode_string
    *                   length:unicode_string_len * sizeof(UniChar)
    *                   encoding:NSUTF16LittleEndianStringEncoding];
+   * @endcode
    */
   UniChar unicode_string[UNICODE_STRING_MAX_LEN];
 
-  UniCharCount unicode_string_len;
-  UInt32 modifiers;
-  UInt16 keycode;
+  UniCharCount unicode_string_len; /**< The length of `unicode_string`. */
+  UInt32 modifiers; /**< Carbon modifiers to hold, shifted right by 8 bits. */
+  UInt16 keycode;   /**< Virtual key code (kVK_*). */
 };
 
+/** @brief The keyboard device on macOS, behind fcx_keyboard_t. */
 struct fcx_keyboard {
+  /** The input source that was current when the device was created. */
   TISInputSourceRef keyboard_layout_ref;
+  /** Every key and modifiers pair that types something. */
   struct fcx_keyboard_keycode_mapping *keycode_mapping;
-  UInt32 keycode_mapping_len;
+  UInt32 keycode_mapping_len; /**< The number of entries in the mapping. */
 };
 
 fcx_keyboard_t *fcx_keyboard_create(const char *keymap_name) {

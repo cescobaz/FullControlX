@@ -10,5 +10,16 @@
   would merge them all.
 - A `static` function is documented at its definition. Make every function
   that no other file uses `static`.
-- Plain `//` comments are for everything else: notes inside functions, struct
-  fields, file headers.
+- Document every struct with `@brief`, and each of its fields: `/**< ... */`
+  after the field, or `/** ... */` above it when it does not fit on the line.
+- Start every file with a `@file` comment that has a `@brief`. In a `.c` file
+  that implements a header, one line is enough.
+- Document typedefs, macros and file variables with a `@brief` too.
+- Plain `//` comments are only for notes inside functions.
+- Leave generated files (`windows/FullControlX/resource.h`) as they are.
+
+## Zig code
+
+- Start every file with a `//!` comment that says what the module is for.
+- Document every declaration with `///`: functions, types, constants, and the
+  fields whose name does not say it all. Tests do not need it.

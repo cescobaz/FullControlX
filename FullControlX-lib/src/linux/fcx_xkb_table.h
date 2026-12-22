@@ -1,20 +1,25 @@
-#pragma once
+/**
+ * @file
+ * @brief Character to key table for one xkb layout.
+ *
+ * Which evdev key, with Shift and/or AltGr, types a given Unicode character.
+ * Built from libxkbcommon and xkeyboard-config, the same layouts X11 and
+ * Wayland use. No device needed, so it can be tested on its own.
+ */
 
-// Character -> key table for one xkb layout: which evdev key, with Shift
-// and/or AltGr, types a given Unicode character. Built from libxkbcommon and
-// xkeyboard-config, the same layouts X11 and Wayland use. No device needed,
-// so it can be tested on its own.
+#pragma once
 
 #include <stdint.h>
 
 struct xkb_context;
 struct fcx_xkb_table;
 
+/** @brief A character and the key that types it. */
 struct fcx_xkb_key {
-  uint32_t utf32;   // the character
-  uint16_t keycode; // evdev key code (KEY_*), as sent through uinput
-  uint8_t shift;    // 1: hold Shift
-  uint8_t altgr;    // 1: hold AltGr (right Alt)
+  uint32_t utf32;   /**< The character. */
+  uint16_t keycode; /**< evdev key code (KEY_*), as sent through uinput. */
+  uint8_t shift;    /**< 1: hold Shift. */
+  uint8_t altgr;    /**< 1: hold AltGr (right Alt). */
 };
 
 /**

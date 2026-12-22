@@ -6,6 +6,8 @@ const fcx = @import("FullControlX-lib");
 const Request = fcx.Request;
 const Payload = Request.Payload;
 
+/// Why `fromJson` rejects a value: the wrong shape, a command that does not
+/// exist, or params of the wrong number or type.
 pub const Error = error{ InvalidRequest, UnknownCommand, InvalidParams };
 
 /// What `decode` makes of one JSON text.

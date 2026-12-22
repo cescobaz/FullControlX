@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief The keyboard on Linux: a virtual device made with uinput.
+ */
+
 #include "../fcx_keyboard.h"
 #include "../logger.h"
 #include "fcx_keyboard_map.h"
@@ -14,16 +19,20 @@
 #include <unistd.h>
 #include <xkbcommon/xkbcommon.h>
 
-// Characters are typed by looking them up in an xkb layout (libxkbcommon +
-// xkeyboard-config): the layout must match the one the desktop or console
-// uses, since the uinput device sends key codes, not characters.
+/**
+ * @brief The keyboard device on Linux, behind fcx_keyboard_t.
+ *
+ * Characters are typed by looking them up in an xkb layout (libxkbcommon +
+ * xkeyboard-config): the layout must match the one the desktop or console
+ * uses, since the uinput device sends key codes, not characters.
+ */
 struct fcx_keyboard {
-  struct xkb_context *xkb;
-  struct fcx_xkb_table *table; // NULL when no layout could be loaded
-  char layout[64];             // name of `table`'s layout, "" when NULL
-  struct uinput_setup usetup;
-  int fd;         // -1 until /dev/uinput could be opened
-  int open_errno; // last open error, to log each one once
+  struct xkb_context *xkb;     /**< Loads the layouts. NULL on failure. */
+  struct fcx_xkb_table *table; /**< NULL when no layout could be loaded. */
+  char layout[64];             /**< Name of `table`'s layout, "" when NULL. */
+  struct uinput_setup usetup;  /**< Name and ids of the uinput device. */
+  int fd;                      /**< -1 until /dev/uinput could be opened. */
+  int open_errno;              /**< Last open error, to log each one once. */
 };
 
 int fcx_keyboard_set_layout(fcx_keyboard_t *keyboard, const char *layout) {

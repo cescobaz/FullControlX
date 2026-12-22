@@ -15,9 +15,13 @@
 //! threads must serialize access themselves.
 const std = @import("std");
 
+/// The C API (src/c.h), translated by build.zig.
 pub const c = @import("c");
+/// One command for the devices.
 pub const Request = @import("Request.zig");
+/// The answer to one Request.
 pub const Response = @import("Response.zig");
+/// The mouse and keyboard, and the code that runs a Request on them.
 pub const Devices = @import("Devices.zig");
 
 test {

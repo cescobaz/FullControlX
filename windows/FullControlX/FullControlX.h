@@ -1,5 +1,8 @@
-﻿// FullControlX.h : Include file for standard system include files,
-// or project specific include files.
+﻿/**
+ * @file
+ * @brief Include file for standard system include files, or project specific
+ * include files.
+ */
 
 #pragma once
 

@@ -1,8 +1,9 @@
+//! FullControlX-lib-json: FullControlX-lib's Request and Response to and from
+//! JSON, as the "FullControlX-lib-json" module. No I/O.
+//!   zig build test   -> the Zig tests
 const std = @import("std");
 
-// FullControlX-lib-json: FullControlX-lib's Request and Response to and from
-// JSON, as the "FullControlX-lib-json" module. No I/O.
-//   zig build test   -> the Zig tests
+/// Called by `zig build`: declares the options, artifacts and steps above.
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});

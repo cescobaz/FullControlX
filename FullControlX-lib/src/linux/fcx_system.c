@@ -1,3 +1,8 @@
+/**
+ * @file
+ * @brief System details on Linux, from uname() and the user database.
+ */
+
 #include "../fcx_system.h"
 #include <pwd.h>
 #include <stdio.h>

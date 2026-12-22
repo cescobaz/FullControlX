@@ -1,4 +1,9 @@
-
+/**
+ * @file
+ * @brief Key names, such as "volumeup", to macOS key codes.
+ *
+ * Two tables: ordinary keys, and system keys (volume, brightness, media...).
+ */
 
 /**
  * @brief Get the table of key names, built on the first call.

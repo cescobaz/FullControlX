@@ -1,6 +1,12 @@
+/**
+ * @file
+ * @brief Opens the HID system connection, see fcx_io_hid.h.
+ */
+
 #include "fcx_io_hid.h"
 #include <IOKit/hidsystem/IOHIDShared.h>
 
+/** @brief The shared connection, 0 until it is opened. */
 static io_connect_t _fcx_io_hid_connect = 0;
 
 io_connect_t fcx_io_hid_connect() {

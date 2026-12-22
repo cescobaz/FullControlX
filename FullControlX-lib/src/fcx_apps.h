@@ -1,23 +1,27 @@
-// FUTURE FEATURE — not built.
-//
-// ui_apps / apps_observe (list the running GUI apps, and push updates when
-// they change) are disabled on every platform for now. This file is excluded
-// from build.zig and Devices.zig answers both commands with
-// "command not implemented". The code is kept for when the feature returns.
-//
-// It uses json-c, which FullControlX-lib does not depend on. Before enabling
-// it: return fcx_ui_app_t values instead of json_object, add them to
-// Response.zig, build the JSON in FullControlX-lib-json, and add the file
-// back to build.zig.
+/**
+ * @file
+ * @brief List the running GUI apps, and get a call when they change.
+ *
+ * FUTURE FEATURE, not built. ui_apps and apps_observe are disabled on every
+ * platform for now: this file is excluded from build.zig, and Devices.zig
+ * answers both commands with "command not implemented". The code is kept for
+ * when the feature returns.
+ *
+ * It uses json-c, which FullControlX-lib does not depend on. Before enabling
+ * it: return fcx_ui_app_t values instead of json_object, add them to
+ * Response.zig, build the JSON in FullControlX-lib-json, and add the file back
+ * to build.zig.
+ */
 
 #include <json-c/json.h>
 #include <stdbool.h>
 #include <stdint.h>
 
+/** @brief A running GUI app. */
 typedef struct {
-  uint32_t pid;
-  bool focus;
-  char *localized_name;
+  uint32_t pid;         /**< Process id. */
+  bool focus;           /**< Whether it is the active app. */
+  char *localized_name; /**< Name shown to the user, in their language. */
 } fcx_ui_app_t;
 
 /**

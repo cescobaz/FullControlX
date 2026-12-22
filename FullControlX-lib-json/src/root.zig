@@ -12,7 +12,9 @@
 //!   }
 const std = @import("std");
 
+/// Request from JSON.
 pub const request = @import("request.zig");
+/// Response to JSON.
 pub const response = @import("response.zig");
 
 test {

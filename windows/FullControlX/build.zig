@@ -1,9 +1,10 @@
+//! Windows tray app (Win32, C). Windows-only, so the default target is
+//! x86_64-windows-gnu: a plain `zig build` here cross-compiles from Linux or
+//! macOS with nothing installed (Zig ships the MinGW headers and import libs).
+//! Output: zig-out/bin/FullControlX.exe
 const std = @import("std");
 
-// Windows tray app (Win32, C). Windows-only, so the default target is
-// x86_64-windows-gnu: a plain `zig build` here cross-compiles from Linux or
-// macOS with nothing installed (Zig ships the MinGW headers and import libs).
-// Output: zig-out/bin/FullControlX.exe
+/// Called by `zig build`: declares the options, artifacts and steps above.
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{
         .default_target = .{ .cpu_arch = .x86_64, .os_tag = .windows, .abi = .gnu },

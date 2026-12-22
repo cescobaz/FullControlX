@@ -1,5 +1,14 @@
+/**
+ * @file
+ * @brief Type text and press keys.
+ *
+ * One implementation per platform: linux/fcx_keyboard.c, mac/fcx_keyboard.c and
+ * windows/fcx_keyboard.c. Not thread-safe.
+ */
+
 #pragma once
 
+/** @brief A keyboard device. Opaque: each platform has its own struct. */
 typedef void fcx_keyboard_t;
 
 /**
