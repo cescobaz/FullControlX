@@ -16,7 +16,10 @@
   that implements a header, one line is enough.
 - Document typedefs, macros and file variables with a `@brief` too.
 - Plain `//` comments are only for notes inside functions.
-- Leave generated files (`windows/FullControlX/resource.h`) as they are.
+- Generated files (`windows/FullControlX/resource.h`) get no doc comments. A
+  new resource may still go in `resource.h`, the way the Visual Studio
+  resource editor adds it: a `#define` with the next free id, and
+  `_APS_NEXT_RESOURCE_VALUE` raised past it.
 
 ## Zig code
 
