@@ -13,6 +13,10 @@
 //! Host and port likewise: --host, else $FCX_HOST, else 127.0.0.1;
 //! --port, else $FCX_PORT, else 4043.
 //!
+//! With --exit-on-stdin-eof the server exits when its stdin reaches end of
+//! file: a parent app passes a pipe it never writes to, and the kernel closes
+//! it when the parent dies, even from SIGKILL or a crash.
+//!
 //! One App (the devices) is shared by all connections; see App.zig and
 //! FifoMutex.zig for how access is serialized.
 const std = @import("std");
@@ -48,6 +52,7 @@ const port_env = "FCX_PORT";
 /// The --help text.
 const usage =
     \\Usage: FullControlX-web [--host ADDR] [--port PORT] [--password PW]
+    \\                        [--exit-on-stdin-eof]
     \\
     \\  -H, --host ADDR      address to listen on (0.0.0.0 to accept other
     \\                       devices on the network). Default: $FCX_HOST,
@@ -58,6 +63,8 @@ const usage =
     \\                       Letters, digits and - . _ ~ only. Default:
     \\                       $FCX_PASSWORD, else a random one, printed
     \\                       at start.
+    \\  --exit-on-stdin-eof   exit when stdin reaches end of file, so a parent
+    \\                       that passes a pipe stops the server by dying.
     \\
 ;
 
@@ -66,6 +73,8 @@ const Options = struct {
     host: ?[]const u8 = null,
     port: ?u16 = null,
     password: ?[]const u8 = null,
+    /// Exit when stdin reaches end of file: see `watchStdin`.
+    exit_on_stdin_eof: bool = false,
 };
 
 /// Reads the flags, skipping the program name. `error.Help` when help is
@@ -89,6 +98,8 @@ fn parseArgs(args: []const [:0]const u8) !Options {
             i += 1;
             if (i >= args.len) return error.MissingValue;
             opts.password = args[i];
+        } else if (std.mem.eql(u8, arg, "--exit-on-stdin-eof")) {
+            opts.exit_on_stdin_eof = true;
         } else {
             return error.UnknownArgument;
         }
@@ -147,6 +158,13 @@ pub fn main(init: std.process.Init) !void {
     var group: Io.Group = .init;
     defer group.cancel(io);
 
+    if (opts.exit_on_stdin_eof) {
+        group.concurrent(io, watchStdin, .{io}) catch |err| {
+            log.err("cannot watch stdin: {s}", .{@errorName(err)});
+            std.process.exit(1);
+        };
+    }
+
     while (true) {
         const stream = server.accept(io) catch |err| switch (err) {
             error.Canceled => return,
@@ -160,6 +178,28 @@ pub fn main(init: std.process.Init) !void {
         group.concurrent(io, serveConnection, .{ &ctx, stream }) catch |err| {
             log.warn("dropping connection: {s}", .{@errorName(err)});
             stream.close(io);
+        };
+    }
+}
+
+/// Reads and drops stdin until it ends, then exits the process. The parent
+/// app holds the write end of a pipe and never closes it: end of file means
+/// the parent is gone, however it died. A read error exits too: without
+/// stdin the server cannot tell that the parent is alive.
+fn watchStdin(io: Io) Io.Cancelable!void {
+    const stdin: Io.File = .stdin();
+    var buf: [256]u8 = undefined;
+    while (true) {
+        _ = stdin.readStreaming(io, &.{&buf}) catch |err| switch (err) {
+            error.Canceled => return error.Canceled,
+            error.EndOfStream => {
+                log.info("stdin closed: the parent is gone, exiting", .{});
+                std.process.exit(0);
+            },
+            else => {
+                log.err("stdin read failed: {s}, exiting", .{@errorName(err)});
+                std.process.exit(1);
+            },
         };
     }
 }
@@ -343,6 +383,10 @@ test "parseArgs" {
     try std.testing.expectEqualStrings("0.0.0.0", o.host.?);
     try std.testing.expectEqual(@as(u16, 9000), o.port.?);
     try std.testing.expect(o.password == null);
+    try std.testing.expect(!o.exit_on_stdin_eof);
+
+    const e = try parseArgs(&.{ "FullControlX-web", "--exit-on-stdin-eof" });
+    try std.testing.expect(e.exit_on_stdin_eof);
 
     const pw = try parseArgs(&.{ "FullControlX-web", "--password", "abc" });
     try std.testing.expectEqualStrings("abc", pw.password.?);

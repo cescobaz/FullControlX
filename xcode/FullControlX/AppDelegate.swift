@@ -13,7 +13,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     var statusItem: NSStatusItem?
     var serverProcess: Process?
-    
+    /// FullControlX-web's stdin. The app never writes to it and keeps the
+    /// write end open: when the app dies, even from SIGKILL or a crash, the
+    /// kernel closes it and the server, run with --exit-on-stdin-eof, exits.
+    var serverStdin: Pipe?
+    /// Kept alive so the handlers installed by `quitOnSignals` stay active.
+    var signalSources: [DispatchSourceSignal] = []
+
     // FullControlX-web listens on every interface so phones on the LAN can reach it;
     // the password in the URL keeps others out. The menu opens it locally.
     let listenHost = "0.0.0.0"
@@ -77,7 +83,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             "--host", listenHost,
             "--port", "\(port)",
             "--password", password,
+            "--exit-on-stdin-eof",
         ]
+        let stdin = Pipe()
+        process.standardInput = stdin
+        serverStdin = stdin
         process.terminationHandler = { p in
             print("[ERROR] FullControlX-web exited with status \(p.terminationStatus)")
         }
@@ -86,7 +96,25 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         return process
     }
     
+    /// Quits the app the normal way on SIGTERM, SIGINT and SIGHUP, so
+    /// `applicationWillTerminate` stops FullControlX-web. Without this the
+    /// signal kills the app at once and leaves the server running on its port.
+    func quitOnSignals() {
+        for sig in [SIGTERM, SIGINT, SIGHUP] {
+            // Ignore the default action, which would end the process before
+            // the dispatch source sees the signal.
+            signal(sig, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: sig, queue: .main)
+            source.setEventHandler {
+                NSApplication.shared.terminate(nil)
+            }
+            source.resume()
+            signalSources.append(source)
+        }
+    }
+
     func applicationDidFinishLaunching(_ aNotification: Notification) {
+        quitOnSignals()
         statusItem = createStatusBarItem()
         do {
             serverProcess = try runServer()
