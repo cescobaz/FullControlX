@@ -16,6 +16,7 @@
 //! One App (the devices) is shared by all connections; see App.zig and
 //! FifoMutex.zig for how access is serialized.
 const std = @import("std");
+const builtin = @import("builtin");
 const Io = std.Io;
 const net = Io.net;
 const http = std.http;
@@ -134,7 +135,9 @@ pub fn main(init: std.process.Init) !void {
         log.err("invalid host address: {s}", .{host});
         std.process.exit(2);
     };
-    var server = try address.listen(io, .{ .reuse_address = true });
+    // POSIX needs this to restart right after a stop. On Windows it would let
+    // two servers take the same port, instead of failing here.
+    var server = try address.listen(io, .{ .reuse_address = builtin.os.tag != .windows });
     defer server.deinit(io);
     log.info("listening on {s}:{d}", .{ host, port });
     log.info("web UI:    http://{s}:{d}/{s}/", .{ host, port, password.text });
