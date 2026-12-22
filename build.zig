@@ -15,7 +15,7 @@ pub fn build(b: *std.Build) void {
     const ui = b.option(bool, "ui", "Build and embed FullControlX-web's web UI (needs bun; default true)") orelse true;
 
     // Forward optimize only -- NOT target -- so FullControlX-lib's own
-    // default target (darwin 10.11 deployment, see its build.zig) still
+    // default target (darwin 12 deployment, see its build.zig) still
     // applies. Every package gets the same options, so they all share one
     // FullControlX-lib.
     const lib = b.dependency("fullcontrolx_lib", .{ .optimize = optimize });

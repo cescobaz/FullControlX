@@ -89,7 +89,7 @@ character without a layout.
 
 * [Zig](https://ziglang.org/) 0.17
 * Linux: `libxkbcommon` and `xkeyboard-config` (Arch: packages of the same names)
-* macOS: minimum deployment target 10.11 (set by `build.zig`)
+* macOS: minimum deployment target 12 (set by `build.zig`)
 * Windows: nothing; cross-compile it (`-Dtarget=x86_64-windows-gnu`). Zig
   ships the MinGW headers and import libraries.
 
@@ -109,7 +109,7 @@ exe_mod.addImport("FullControlX-lib", lib.module("FullControlX-lib"));
 ```
 
 The module carries the C code and the system libraries, so importing it is
-enough to link. Its target is this package's (the macOS 10.11 deployment
+enough to link. Its target is this package's (the macOS 12 deployment
 target on darwin hosts): pass `.target` only when the user asked for one,
 and build your module for `lib.module(...).resolved_target`.
 

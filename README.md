@@ -7,7 +7,7 @@ It works on Linux, macOS and Windows (no installer for Windows yet).
 ## Features
 
 * Linux support via `uinput`, so it works on every display server: vconsole, Wayland and Xorg/X11
-* macOS support via `HID API`, starting from macOS 10.11 (the Mac app needs macOS 12)
+* macOS support via `HID API`, starting from macOS 12
 * Windows support via `SendInput`, with a tray app that runs the server
 * Keyboard based on a configured layout (Linux and macOS)
 * Mouse with multitouch support for movement, click, double click, right click, scroll and drag

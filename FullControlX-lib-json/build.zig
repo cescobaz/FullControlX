@@ -10,7 +10,7 @@ pub fn build(b: *std.Build) void {
 
     // Forward optimize always. Forward target only when one was asked for
     // (-Dtarget): left alone, FullControlX-lib keeps its own default (the
-    // macOS 10.11 deployment target on darwin hosts). Dependents must pass
+    // macOS 12 deployment target on darwin hosts). Dependents must pass
     // the same options as they pass to FullControlX-lib, so both get the same
     // FullControlX-lib (one Request type, not two).
     const lib_dep = if (b.user_input_options.contains("target"))

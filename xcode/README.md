@@ -6,8 +6,8 @@ It runs on macOS 12 and later: Xcode no longer builds for older deployment targe
 
 The build phase runs `zig build -Doptimize=ReleaseSafe` in
 `../FullControlX-web` (so Zig and bun must be in
-`/opt/homebrew/bin` or on the `PATH`) once per arch in `ARCHS` (arm64 for
-macOS 11+, x86_64 for 10.11+), merges the builds with `lipo` into one
+`/opt/homebrew/bin` or on the `PATH`) once per arch in `ARCHS` (both for macOS
+12+), merges the builds with `lipo` into one
 universal binary and copies it into the app bundle. `FullControlX-web` has the device code built in, so there is no separate
 driver binary. The phase also signs `FullControlX-web` with the app's identity
 and the hardened runtime: notarization rejects a bundle with an unsigned binary.

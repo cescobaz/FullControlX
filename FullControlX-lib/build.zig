@@ -7,15 +7,15 @@ const std = @import("std");
 pub fn build(b: *std.Build) void {
     const host_is_darwin = @import("builtin").os.tag.isDarwin();
 
-    // macOS deployment target is 10.11. The OS tag must be set explicitly (.macos)
-    // alongside os_version_min, otherwise the target resolves to an unspecified
-    // "native" OS. Gated to darwin hosts so native Linux builds are unaffected. This
-    // stamps the binary's LC_VERSION_MIN_MACOSX = 10.11 so it can actually run on that
+    // macOS deployment target is 12, the same as the Mac app's. The OS tag must
+    // be set explicitly (.macos) alongside os_version_min, otherwise the target
+    // resolves to an unspecified "native" OS. Gated to darwin hosts so native Linux builds are unaffected. This
+    // stamps the binary's minimum macOS version (12) so it can actually run on that
     // deployment target.
     const default_target: std.Target.Query = if (host_is_darwin)
         .{
             .os_tag = .macos,
-            .os_version_min = .{ .semver = .{ .major = 10, .minor = 11, .patch = 0 } },
+            .os_version_min = .{ .semver = .{ .major = 12, .minor = 0, .patch = 0 } },
         }
     else
         .{};
@@ -27,8 +27,9 @@ pub fn build(b: *std.Build) void {
 
     // Pinning os_version_min makes the target "non-native", so Zig no longer
     // auto-injects the macOS SDK for system headers, frameworks and libSystem. Point
-    // each module at the active SDK explicitly. (A global b.sysroot may also work,
-    // but that is untested.)
+    // each module at the active SDK explicitly. A global sysroot is no way out: Zig
+    // 0.17 has no b.sysroot, and the --sysroot flag reaches compile steps but not
+    // translate-c.
     var sdk_frameworks: ?std.Build.LazyPath = null;
     var sdk_include: ?std.Build.LazyPath = null;
     var sdk_lib: ?std.Build.LazyPath = null;
