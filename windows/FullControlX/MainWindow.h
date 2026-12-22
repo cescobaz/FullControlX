@@ -1,16 +1,26 @@
 /**
  * @file
- * @brief The main window of the tray app.
+ * @brief The hidden window of the tray app: it only receives messages.
  */
 
-#include <tchar.h>
+#pragma once
+
 #include <windows.h>
 
+/** @brief The message to post to the window when the server exits. */
+#define MAIN_WINDOW_SERVER_EXITED_MSG (WM_APP + 1)
+
 /**
- * @brief Create the main window and run the message loop until the app quits.
+ * @brief Create the hidden window and its tray icon.
  *
  * @param hInstance The instance of the app.
- * @param nShowCmd How to show the window (SW_*).
- * @return The exit code: 1 when the window cannot be created.
+ * @return The window, or NULL on failure.
  */
-int MainWindowCreate(_In_ HINSTANCE hInstance, _In_ int nShowCmd);
+HWND MainWindowCreate(_In_ HINSTANCE hInstance);
+
+/**
+ * @brief Run the message loop until the app quits.
+ *
+ * @return The exit code: 0 when the user quits, 1 when the server exited.
+ */
+int MainWindowRun(void);

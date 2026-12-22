@@ -1,9 +1,9 @@
-﻿/**
+/**
  * @file
- * @brief Include file for standard system include files, or project specific
- * include files.
+ * @brief What every file of the tray app shares.
  */
 
 #pragma once
 
-// TODO: Reference additional headers your program requires here.
+/** @brief The name of the app, shown to the user. */
+#define APP_NAME L"FullControlX"

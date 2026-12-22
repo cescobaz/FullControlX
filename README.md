@@ -2,13 +2,13 @@
 
 FullControlX is the official Open Source "spinoff" of the commercial app [FullControl](https://fullcontrol.cescobaz.com).
 It is a web remote control for your PC/Mac: open a page on your phone and use it as a trackpad and keyboard.
-It works on Linux and macOS; Windows support is in progress.
+It works on Linux, macOS and Windows (no installer for Windows yet).
 
 ## Features
 
 * Linux support via `uinput`, so it works on every display server: vconsole, Wayland and Xorg/X11
 * macOS support via `HID API`, starting from macOS 10.11
-* Windows support via `SendInput` (in progress: mouse, keyboard and system info work, tray app not yet)
+* Windows support via `SendInput`, with a tray app that runs the server
 * Keyboard based on a configured layout (Linux and macOS)
 * Mouse with multitouch support for movement, click, double click, right click, scroll and drag
 * Special keyboard commands: volume up/down, mute, play/pause, back, forward, brightness up/down and arrows
@@ -58,14 +58,19 @@ package (`aur/fullcontrolx-web`) installs it with a systemd user service.
 
 ### Windows (cross-compiled from Linux or macOS)
 
-The root build does not target Windows yet. Build the Windows programs on
-their own; they cross-compile with nothing else installed (bun only for
+The root build does not target Windows yet. Build the tray app, which builds
+the server too; they cross-compile with nothing else installed (bun only for
 the web UI):
 
 ```sh
-cd FullControlX-web && zig build -Dtarget=x86_64-windows-gnu  # zig-out/bin/FullControlX-web.exe
-cd windows/FullControlX && zig build                            # tray app, zig-out/bin/FullControlX.exe
+cd windows/FullControlX && zig build  # zig-out/bin/FullControlX.exe and FullControlX-web.exe
 ```
+
+Copy both programs to the same folder on Windows and run `FullControlX.exe`: it
+starts the server on port 4043 and shows an icon in the notification area,
+whose menu opens the web app or quits. The password in the URL is created once
+and kept in `%LOCALAPPDATA%\FullControlX\password.txt`; to change it, edit the
+file and start the app again.
 
 ## Architecture
 
@@ -102,7 +107,7 @@ cd windows/FullControlX && zig build                            # tray app, zig-
 * `FullControlX-web`: the web server and phone UI, in Zig and Preact, on the two libraries above
 * `xcode`: the macOS wrapper app (status bar menu) that bundles and starts `FullControlX-web`
 * `aur/fullcontrolx-web`: the Arch Linux (AUR) package of `FullControlX-web`
-* `windows/FullControlX`: the Windows tray app, the future Windows wrapper (still a skeleton)
+* `windows/FullControlX`: the Windows tray app that bundles and starts `FullControlX-web`
 * `tasks`: known problems and planned work, one markdown file each
 
 If you need more details please read the README.md in each subfolder.
@@ -110,4 +115,4 @@ If you need more details please read the README.md in each subfolder.
 ## Roadmap
 
 * Publish a Mac App release ready to use for Intel and Apple Silicon (a .dmg image)
-* Finish Windows support: a tray app that runs `FullControlX-web` (see `tasks/`)
+* A signed installer for Windows (see `tasks/windows-installer.md`)

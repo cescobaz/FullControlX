@@ -1,0 +1,11 @@
+.{
+    // The Windows tray app, which bundles and runs FullControlX-web.
+    .name = .fullcontrolx_tray,
+    .version = "0.4.0",
+    .fingerprint = 0x2db0e06a6ee99f21,
+    .minimum_zig_version = "0.17.0",
+    .dependencies = .{
+        .fullcontrolx_web = .{ .path = "../../FullControlX-web" },
+    },
+    .paths = .{""},
+}

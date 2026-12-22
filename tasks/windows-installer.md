@@ -4,8 +4,7 @@
 
 There is no way to ship FullControlX on Windows: no installer, no signed
 binaries, no download channel. Users would get a bare `.exe` that SmartScreen
-flags as "unknown publisher". This is step 7 of `windows-user-app.md`, split
-out here.
+flags as "unknown publisher".
 
 ## Goal
 
@@ -38,8 +37,9 @@ Use NSIS: `makensis` runs natively on Linux, so no Windows machine in CI.
      deleting `%LOCALAPPDATA%\FullControlX\` (password),
    - close the running tray app before install/uninstall,
    - version from the build, not hard-coded.
-2. **Build step**: a script (or `zig build installer` step) that builds both
-   exes for `x86_64-windows-gnu` and runs `makensis`. Output:
+2. **Build step**: a script (or `zig build installer` step) that runs
+   `zig build` in `windows/FullControlX`, which builds both exes, then
+   `makensis`. Output:
    `FullControlX-<version>-setup.exe`.
 3. **Code signing**: sign both exes and the setup.exe, otherwise SmartScreen
    warns.
@@ -66,6 +66,7 @@ per-machine (needed for UIAccess).
 
 ## Notes
 
-- Depends on `windows-user-app.md` (the tray app must start `FullControlX-web.exe`).
+- To close the running tray app, send `WM_CLOSE` to its hidden window (class and
+  title `FullControlX`): it stops the server too.
 - Test install, upgrade over an older version, and uninstall in the VM
   (`push-to-vm.sh`).
