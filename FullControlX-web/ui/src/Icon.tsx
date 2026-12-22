@@ -5,6 +5,7 @@ import arrowRight from 'remixicon/icons/Arrows/arrow-right-line.svg?raw'
 import arrowUp from 'remixicon/icons/Arrows/arrow-up-line.svg?raw'
 import cursor from 'remixicon/icons/Development/cursor-line.svg?raw'
 import keyboard from 'remixicon/icons/Device/keyboard-line.svg?raw'
+import space from 'remixicon/icons/Editor/space.svg?raw'
 import info from 'remixicon/icons/Editor/info-i.svg?raw'
 import equalizer from 'remixicon/icons/Media/equalizer-3-line.svg?raw'
 import play from 'remixicon/icons/Media/play-line.svg?raw'
@@ -28,6 +29,7 @@ const icons = {
   play,
   'skip-back': skipBack,
   'skip-forward': skipForward,
+  space,
   'volume-down': volumeDown,
   'volume-mute': volumeMute,
   'volume-up': volumeUp,
