@@ -1,26 +1,34 @@
 #include "../fcx_mouse.h"
 #include "../logger.h"
 #include <bits/time.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <linux/input-event-codes.h>
 #include <linux/uinput.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <sys/param.h>
 #include <time.h>
 #include <unistd.h>
 
 struct fcx_mouse {
   struct uinput_setup usetup;
-  int fd;
+  int fd;         // -1 until /dev/uinput could be opened
+  int open_errno; // last open error, to log each one once
   struct timespec last_wheel_ts;
 };
 
-fcx_mouse_t *fcx_mouse_create() {
-  struct fcx_mouse *mouse = malloc(sizeof(struct fcx_mouse));
-
-  int fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
+// Creates the uinput device unless it already exists. Called again by every
+// command: at boot the service can start before the user logs in at the seat,
+// which is when access to /dev/uinput is given. Returns 0 on success.
+static int _fcx_mouse_open(struct fcx_mouse *mouse) {
+  if (mouse->fd >= 0)
+    return 0;
+  int fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+  if (fd < 0)
+    goto error;
 
   /* enable mouse button left and relative events */
   ioctl(fd, UI_SET_EVBIT, EV_KEY);
@@ -33,25 +41,46 @@ fcx_mouse_t *fcx_mouse_create() {
   ioctl(fd, UI_SET_RELBIT, REL_HWHEEL);
   ioctl(fd, UI_SET_RELBIT, REL_WHEEL);
 
-  memset(&mouse->usetup, 0, sizeof(mouse->usetup));
+  if (ioctl(fd, UI_DEV_SETUP, &mouse->usetup) < 0 ||
+      ioctl(fd, UI_DEV_CREATE) < 0)
+    goto error;
+
+  if (mouse->open_errno)
+    FCX_LOG_INFO("fcx_mouse: /dev/uinput is now available");
+  mouse->open_errno = 0;
+  mouse->fd = fd;
+  return 0;
+
+error:;
+  int err = errno;
+  if (fd >= 0)
+    close(fd);
+  if (err != mouse->open_errno)
+    FCX_LOG_ERR("fcx_mouse: cannot use /dev/uinput: %s; retry on next use",
+                strerror(err));
+  mouse->open_errno = err;
+  return 1;
+}
+
+fcx_mouse_t *fcx_mouse_create() {
+  struct fcx_mouse *mouse = calloc(1, sizeof(struct fcx_mouse));
+  if (!mouse)
+    return NULL;
+  mouse->fd = -1;
   mouse->usetup.id.bustype = BUS_USB;
   mouse->usetup.id.vendor = 0x1234;  /* sample vendor */
   mouse->usetup.id.product = 0x5678; /* sample product */
   strcpy(mouse->usetup.name, "FullControlX Mouse");
-
-  ioctl(fd, UI_DEV_SETUP, &mouse->usetup);
-  ioctl(fd, UI_DEV_CREATE);
-
-  mouse->fd = fd;
-  mouse->last_wheel_ts.tv_sec = 0;
-  mouse->last_wheel_ts.tv_nsec = 0;
+  _fcx_mouse_open(mouse);
   return mouse;
 }
 
 void fcx_mouse_free(fcx_mouse_t *mouse) {
   struct fcx_mouse *m = mouse;
-  ioctl(m->fd, UI_DEV_DESTROY);
-  close(m->fd);
+  if (m->fd >= 0) {
+    ioctl(m->fd, UI_DEV_DESTROY);
+    close(m->fd);
+  }
   free(m);
 }
 
@@ -72,6 +101,8 @@ fcx_mouse_location_t fcx_mouse_location(fcx_mouse_t *mouse) {
 
 int fcx_mouse_move(fcx_mouse_t *m, int x, int y) {
   struct fcx_mouse *mouse = m;
+  if (_fcx_mouse_open(mouse) != 0)
+    return 1;
   _fcx_mouse_emit(mouse->fd, EV_REL, REL_X, x);
   _fcx_mouse_emit(mouse->fd, EV_REL, REL_Y, y);
   _fcx_mouse_emit(mouse->fd, EV_SYN, SYN_REPORT, 0);
@@ -80,44 +111,52 @@ int fcx_mouse_move(fcx_mouse_t *m, int x, int y) {
 
 int fcx_mouse_left_down(fcx_mouse_t *m) {
   struct fcx_mouse *mouse = m;
+  if (_fcx_mouse_open(mouse) != 0)
+    return 1;
   _fcx_mouse_emit(mouse->fd, EV_KEY, BTN_LEFT, 1);
   _fcx_mouse_emit(mouse->fd, EV_SYN, SYN_REPORT, 0);
   return 0;
 }
 int fcx_mouse_left_up(fcx_mouse_t *m) {
   struct fcx_mouse *mouse = m;
+  if (_fcx_mouse_open(mouse) != 0)
+    return 1;
   _fcx_mouse_emit(mouse->fd, EV_KEY, BTN_LEFT, 0);
   _fcx_mouse_emit(mouse->fd, EV_SYN, SYN_REPORT, 0);
   return 0;
 }
 int fcx_mouse_left_click(fcx_mouse_t *mouse) {
-  fcx_mouse_left_down(mouse);
-  fcx_mouse_left_up(mouse);
-  return 0;
+  if (fcx_mouse_left_down(mouse) != 0)
+    return 1;
+  return fcx_mouse_left_up(mouse);
 }
 
 int fcx_mouse_right_down(fcx_mouse_t *m) {
   struct fcx_mouse *mouse = m;
+  if (_fcx_mouse_open(mouse) != 0)
+    return 1;
   _fcx_mouse_emit(mouse->fd, EV_KEY, BTN_RIGHT, 1);
   _fcx_mouse_emit(mouse->fd, EV_SYN, SYN_REPORT, 0);
   return 0;
 }
 int fcx_mouse_right_up(fcx_mouse_t *m) {
   struct fcx_mouse *mouse = m;
+  if (_fcx_mouse_open(mouse) != 0)
+    return 1;
   _fcx_mouse_emit(mouse->fd, EV_KEY, BTN_RIGHT, 0);
   _fcx_mouse_emit(mouse->fd, EV_SYN, SYN_REPORT, 0);
   return 0;
 }
 int fcx_mouse_right_click(fcx_mouse_t *mouse) {
-  fcx_mouse_right_down(mouse);
-  fcx_mouse_right_up(mouse);
-  return 0;
+  if (fcx_mouse_right_down(mouse) != 0)
+    return 1;
+  return fcx_mouse_right_up(mouse);
 }
 
 int fcx_mouse_double_click(fcx_mouse_t *mouse) {
-  fcx_mouse_left_click(mouse);
-  fcx_mouse_left_click(mouse);
-  return 0;
+  if (fcx_mouse_left_click(mouse) != 0)
+    return 1;
+  return fcx_mouse_left_click(mouse);
 }
 
 int fcx_mouse_scroll_wheel(fcx_mouse_t *m, int x, int y) {
@@ -125,6 +164,8 @@ int fcx_mouse_scroll_wheel(fcx_mouse_t *m, int x, int y) {
     return 0;
   }
   struct fcx_mouse *mouse = m;
+  if (_fcx_mouse_open(mouse) != 0)
+    return 1;
   struct timespec ts;
   clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ts);
   long ndiff = ts.tv_nsec - mouse->last_wheel_ts.tv_nsec;

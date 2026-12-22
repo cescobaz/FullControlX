@@ -2,6 +2,7 @@
 #include "../logger.h"
 #include "fcx_keyboard_map.h"
 #include "fcx_xkb_table.h"
+#include <errno.h>
 #include <fcntl.h>
 #include <linux/input-event-codes.h>
 #include <linux/uinput.h>
@@ -9,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <unistd.h>
 #include <xkbcommon/xkbcommon.h>
 
@@ -20,7 +22,8 @@ struct fcx_keyboard {
   struct fcx_xkb_table *table; // NULL when no layout could be loaded
   char layout[64];             // name of `table`'s layout, "" when NULL
   struct uinput_setup usetup;
-  int fd;
+  int fd;         // -1 until /dev/uinput could be opened
+  int open_errno; // last open error, to log each one once
 };
 
 int fcx_keyboard_set_layout(fcx_keyboard_t *keyboard, const char *layout) {
@@ -45,6 +48,41 @@ const char *fcx_keyboard_layout(fcx_keyboard_t *keyboard) {
   return kb && kb->table ? kb->layout : NULL;
 }
 
+// Creates the uinput device unless it already exists; retried on every use,
+// see _fcx_mouse_open. Returns 0 on success.
+static int _fcx_keyboard_open(struct fcx_keyboard *keyboard) {
+  if (keyboard->fd >= 0)
+    return 0;
+  int fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+  if (fd < 0)
+    goto error;
+
+  ioctl(fd, UI_SET_EVBIT, EV_KEY);
+  for (int i = 1; i <= 256; i++) {
+    ioctl(fd, UI_SET_KEYBIT, i);
+  }
+
+  if (ioctl(fd, UI_DEV_SETUP, &keyboard->usetup) < 0 ||
+      ioctl(fd, UI_DEV_CREATE) < 0)
+    goto error;
+
+  if (keyboard->open_errno)
+    FCX_LOG_INFO("fcx_keyboard: /dev/uinput is now available");
+  keyboard->open_errno = 0;
+  keyboard->fd = fd;
+  return 0;
+
+error:;
+  int err = errno;
+  if (fd >= 0)
+    close(fd);
+  if (err != keyboard->open_errno)
+    FCX_LOG_ERR("fcx_keyboard: cannot use /dev/uinput: %s; retry on next use",
+                strerror(err));
+  keyboard->open_errno = err;
+  return 1;
+}
+
 fcx_keyboard_t *fcx_keyboard_create(const char *keymap_name) {
   struct fcx_keyboard *keyboard = calloc(1, sizeof(struct fcx_keyboard));
   if (!keyboard)
@@ -55,29 +93,21 @@ fcx_keyboard_t *fcx_keyboard_create(const char *keymap_name) {
   } else if (keymap_name) {
     fcx_keyboard_set_layout(keyboard, keymap_name);
   }
-  keyboard->fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
-
-  ioctl(keyboard->fd, UI_SET_EVBIT, EV_KEY);
-  for (int i = 1; i <= 256; i++) {
-    ioctl(keyboard->fd, UI_SET_KEYBIT, i);
-  }
-
-  memset(&keyboard->usetup, 0, sizeof(keyboard->usetup));
+  keyboard->fd = -1;
   keyboard->usetup.id.bustype = BUS_USB;
   keyboard->usetup.id.vendor = 0x1234;  /* sample vendor */
   keyboard->usetup.id.product = 0x8765; /* sample product */
   strcpy(keyboard->usetup.name, "FullControlX Keyboard");
-
-  ioctl(keyboard->fd, UI_DEV_SETUP, &keyboard->usetup);
-  ioctl(keyboard->fd, UI_DEV_CREATE);
-
+  _fcx_keyboard_open(keyboard);
   return keyboard;
 }
 
 void fcx_keyboard_free(fcx_keyboard_t *keyboard) {
   struct fcx_keyboard *kb = keyboard;
-  ioctl(kb->fd, UI_DEV_DESTROY);
-  close(kb->fd);
+  if (kb->fd >= 0) {
+    ioctl(kb->fd, UI_DEV_DESTROY);
+    close(kb->fd);
+  }
   fcx_xkb_table_free(kb->table);
   if (kb->xkb)
     xkb_context_unref(kb->xkb);
@@ -95,20 +125,24 @@ int _fcx_keyboard_emit(int fd, int type, int code, int val) {
 }
 int fcx_keyboard_type_keycode_down(fcx_keyboard_t *keyboard, int keycode) {
   struct fcx_keyboard *kb = keyboard;
+  if (_fcx_keyboard_open(kb) != 0)
+    return 1;
   _fcx_keyboard_emit(kb->fd, EV_KEY, keycode, 1);
   _fcx_keyboard_emit(kb->fd, EV_SYN, SYN_REPORT, 0);
   return 0;
 }
 int fcx_keyboard_type_keycode_up(fcx_keyboard_t *keyboard, int keycode) {
   struct fcx_keyboard *kb = keyboard;
+  if (_fcx_keyboard_open(kb) != 0)
+    return 1;
   _fcx_keyboard_emit(kb->fd, EV_KEY, keycode, 0);
   _fcx_keyboard_emit(kb->fd, EV_SYN, SYN_REPORT, 0);
   return 0;
 }
 int fcx_keyboard_type_keycode(fcx_keyboard_t *keyboard, int keycode) {
-  fcx_keyboard_type_keycode_down(keyboard, keycode);
-  fcx_keyboard_type_keycode_up(keyboard, keycode);
-  return 0;
+  if (fcx_keyboard_type_keycode_down(keyboard, keycode) != 0)
+    return 1;
+  return fcx_keyboard_type_keycode_up(keyboard, keycode);
 }
 // Decodes one UTF-8 code point from `s` into `*cp` and returns its length
 // in bytes, or 0 for an invalid sequence.
@@ -154,9 +188,12 @@ static void _fcx_keyboard_type_key(fcx_keyboard_t *keyboard,
 
 // Types every character the layout has a key for. Returns 1 when some were
 // skipped (not on the layout, or invalid UTF-8): the rest is still typed.
+// Also returns 1, with nothing typed, when there is no uinput device.
 int fcx_keyboard_type_text(fcx_keyboard_t *keyboard, const char *text) {
   struct fcx_keyboard *kb = keyboard;
   if (!kb || !text)
+    return 1;
+  if (_fcx_keyboard_open(kb) != 0)
     return 1;
   const unsigned char *s = (const unsigned char *)text;
   int skipped = 0;
