@@ -16,9 +16,9 @@ It works on Linux and macOS; Windows support is in progress.
 ## Screenshots
 
 <div style="display: flex;">
-<img src="screenshots/Tools.PNG" width="200" />
-<img src="screenshots/Trackpad.PNG" width="200" />
-<img src="screenshots/Keyboard.PNG" width="200" />
+<img src="assets/screenshots/Tools.PNG" width="200" />
+<img src="assets/screenshots/Trackpad.PNG" width="200" />
+<img src="assets/screenshots/Keyboard.PNG" width="200" />
 </div>
 
 ## Requirements
