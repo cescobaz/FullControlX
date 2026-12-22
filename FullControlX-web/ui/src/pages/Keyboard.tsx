@@ -167,6 +167,13 @@ export function KeyboardPage({ client }: { client: FcxClient }) {
             placeholder={live ? 'Type here, keys go out as you type' : 'Type something to send'}
             onInput={live ? onLiveInput : undefined}
             onKeyDown={live ? onLiveKeyDown : undefined}
+            // The computer gets the text as typed. Keep autoCorrect camelCase:
+            // Preact sets the lowercase one as a boolean property, and "off" is
+            // truthy.
+            autoCorrect="off"
+            autocapitalize="off"
+            autocomplete="off"
+            spellcheck={false}
           />
           {live ? (
             <div class="flex flex-col gap-2">
@@ -201,6 +208,7 @@ export function KeyboardPage({ client }: { client: FcxClient }) {
                 list="fcx-layouts"
                 value={layout}
                 onInput={(ev) => setLayoutText((ev.currentTarget as HTMLInputElement).value)}
+                autoCorrect="off"
                 autocapitalize="off"
                 autocomplete="off"
                 spellcheck={false}
