@@ -20,8 +20,22 @@ typedef struct {
   char *localized_name;
 } fcx_ui_app_t;
 
+/**
+ * @brief List the running GUI apps.
+ *
+ * @return A JSON array with the pid, focus and localized_name of each app,
+ *         owned by the caller. NULL on Linux and Windows (not implemented).
+ */
 struct json_object *fcx_ui_apps();
 
+/**
+ * @brief Get a call each time an app starts, quits or gets the focus.
+ *
+ * @param callback Called with the new list, as from fcx_ui_apps(), and `data`.
+ * @param data Passed to `callback` as is.
+ * @return The subscription, owned by the caller: freeing it stops the calls.
+ *         NULL on Linux and Windows (not implemented).
+ */
 struct json_object *fcx_apps_observe(void (*callback)(struct json_object *apps,
                                                       void *data),
                                      void *data);

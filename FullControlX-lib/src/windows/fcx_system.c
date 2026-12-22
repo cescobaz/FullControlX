@@ -6,6 +6,12 @@
 // without a compatibility manifest. Looked up at runtime from ntdll.
 typedef LONG(WINAPI *rtl_get_version_fn)(OSVERSIONINFOW *);
 
+/**
+ * @brief Write the Windows version, for example "Windows 10.0.19045".
+ *
+ * @param[out] buf Receives the text; only "Windows" when unknown.
+ * @param size The size of `buf`.
+ */
 static void fill_os_version(char *buf, size_t size) {
   OSVERSIONINFOW v;
   memset(&v, 0, sizeof(v));

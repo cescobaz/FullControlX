@@ -16,12 +16,24 @@ fcx_mouse_t *fcx_mouse_create() { return &fcx_mouse_placeholder; }
 
 void fcx_mouse_free(fcx_mouse_t *mouse) { (void)mouse; }
 
-// Send `count` inputs. The shared API returns 0 on success; SendInput returns
-// how many inputs it inserted, so anything short of `count` is a failure.
+/**
+ * @brief Send mouse inputs to the current desktop.
+ *
+ * @param inputs The inputs to send.
+ * @param count The number of inputs.
+ * @return 0 when all were inserted, 1 otherwise. (SendInput() returns how many
+ *         it inserted, so anything short of `count` is a failure.)
+ */
 static int send_mouse_inputs(INPUT *inputs, UINT count) {
   return SendInput(count, inputs, sizeof(INPUT)) == count ? 0 : 1;
 }
 
+/**
+ * @brief Send one mouse input that has only flags, such as a button press.
+ *
+ * @param flags The MOUSEEVENTF_* flags.
+ * @return 0 on success, 1 on failure.
+ */
 static int send_mouse_flags(DWORD flags) {
   INPUT input;
   memset(&input, 0, sizeof(input));
@@ -30,6 +42,13 @@ static int send_mouse_flags(DWORD flags) {
   return send_mouse_inputs(&input, 1);
 }
 
+/**
+ * @brief Send a press and a release together.
+ *
+ * @param down The MOUSEEVENTF_* flag of the press.
+ * @param up The MOUSEEVENTF_* flag of the release.
+ * @return 0 on success, 1 on failure.
+ */
 static int send_mouse_click(DWORD down, DWORD up) {
   INPUT inputs[2];
   memset(inputs, 0, sizeof(inputs));
@@ -51,7 +70,6 @@ fcx_mouse_location_t fcx_mouse_location(fcx_mouse_t *mouse) {
   return location;
 }
 
-// Relative move by (x, y) pixels, like the Linux and macOS versions.
 int fcx_mouse_move(fcx_mouse_t *mouse, int x, int y) {
   (void)mouse;
   INPUT input;
@@ -101,8 +119,6 @@ int fcx_mouse_double_click(fcx_mouse_t *mouse) {
   return fcx_mouse_left_click(mouse);
 }
 
-// One wheel step along the dominant axis. Directions match macOS:
-// y > 0 scrolls down, x > 0 scrolls right.
 int fcx_mouse_scroll_wheel(fcx_mouse_t *mouse, int x, int y) {
   (void)mouse;
   if (x == 0 && y == 0) {

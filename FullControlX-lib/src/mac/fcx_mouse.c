@@ -20,6 +20,11 @@ fcx_mouse_t *fcx_mouse_create() {
 
 void fcx_mouse_free(fcx_mouse_t *mouse) { free(mouse); }
 
+/**
+ * @brief Read the position of the mouse pointer.
+ *
+ * @param[out] cg_location Receives the position.
+ */
 static void _fcx_mouse_location(CGPoint *cg_location) {
   CGEventRef event = CGEventCreate(nil);
   *cg_location = CGEventGetLocation(event);

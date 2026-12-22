@@ -125,6 +125,13 @@ void fcx_keyboard_free(fcx_keyboard_t *keyboard) {
   free(kb);
 }
 
+/**
+ * @brief Find the key and modifiers that type a character.
+ *
+ * @param keyboard The keyboard device.
+ * @param c The character.
+ * @return The mapping, owned by the device, or NULL when there is none.
+ */
 static struct fcx_keyboard_keycode_mapping *
 _fcx_keyboard_keycode_mapping_from_unicode(fcx_keyboard_t *keyboard,
                                            UniChar c) {
@@ -140,6 +147,13 @@ _fcx_keyboard_keycode_mapping_from_unicode(fcx_keyboard_t *keyboard,
   return NULL;
 }
 
+/**
+ * @brief Set which modifier keys are held.
+ *
+ * @param keyboard The keyboard device.
+ * @param modifiers_mask The NX_*MASK flags, 0 to release them all.
+ * @return 0 on success, an IOKit error otherwise.
+ */
 static int fcx_keyboard_set_modifiers(fcx_keyboard_t *keyboard,
                                       UInt32 modifiers_mask) {
   IOGPoint loc = {0, 0};
@@ -150,6 +164,14 @@ static int fcx_keyboard_set_modifiers(fcx_keyboard_t *keyboard,
                         kIOHIDSetGlobalEventFlags);
 }
 
+/**
+ * @brief Press or release a key.
+ *
+ * @param keyboard The keyboard device.
+ * @param keycode The virtual key code (kVK_*).
+ * @param state NX_KEYDOWN or NX_KEYUP.
+ * @return 0 on success, an IOKit error otherwise.
+ */
 static int fcx_keyboard_set_keycode_state(fcx_keyboard_t *keyboard, int keycode,
                                           int state) {
   IOGPoint loc = {0, 0};
@@ -160,6 +182,13 @@ static int fcx_keyboard_set_keycode_state(fcx_keyboard_t *keyboard, int keycode,
                         kNXEventDataVersion, 0, kIOHIDPostHIDManagerEvent);
 }
 
+/**
+ * @brief Press and release a key.
+ *
+ * @param keyboard The keyboard device.
+ * @param keycode The virtual key code (kVK_*).
+ * @return Always 0.
+ */
 static int fcx_keyboard_type_keycode(fcx_keyboard_t *keyboard, int keycode) {
   fcx_keyboard_set_keycode_state(keyboard, keycode, NX_KEYDOWN);
   fcx_keyboard_set_keycode_state(keyboard, keycode, NX_KEYUP);
@@ -204,6 +233,14 @@ int fcx_keyboard_type_text(fcx_keyboard_t *keyboard, const char *text) {
   return 0;
 }
 
+/**
+ * @brief Press or release a system key (volume, brightness, media...).
+ *
+ * @param keyboard The keyboard device.
+ * @param special The key (NX_KEYTYPE_*).
+ * @param state NX_KEYDOWN or NX_KEYUP.
+ * @return 0 on success, an IOKit error otherwise.
+ */
 static int fcx_keyboard_set_sys_aux_keytype_state(fcx_keyboard_t *keyboard,
                                                   int special, int state) {
   IOGPoint loc = {0, 0};
@@ -243,7 +280,6 @@ int fcx_keyboard_type_symbol(fcx_keyboard_t *keyboard, const char *symbol) {
   return 1;
 }
 
-// Not supported: the layout comes from the system's current input source.
 int fcx_keyboard_set_layout(fcx_keyboard_t *keyboard, const char *layout) {
   (void)keyboard;
   (void)layout;
@@ -255,6 +291,16 @@ const char *fcx_keyboard_layout(fcx_keyboard_t *keyboard) {
   return NULL;
 }
 
+/**
+ * @brief Append the names of one table to a list.
+ *
+ * @param map The table. NULL entries are skipped.
+ * @param size The size of `map`.
+ * @param[out] out The list. Names past `cap` are counted but not written.
+ * @param cap The size of `out`.
+ * @param n How many names the list already has.
+ * @return How many names the list has now.
+ */
 static int _fcx_keyboard_symbols_add(char **map, int size, const char **out,
                                      int cap, int n) {
   for (int i = 0; i < size; i++) {
@@ -267,8 +313,8 @@ static int _fcx_keyboard_symbols_add(char **map, int size, const char **out,
   return n;
 }
 
-// Both tables fcx_keyboard_type_symbol looks in; "up" and "down" are in both.
 int fcx_keyboard_symbols(const char **out, int cap) {
+  // Both tables fcx_keyboard_type_symbol looks in; "up" and "down" are in both.
   int n = _fcx_keyboard_symbols_add(fcx_keyboard_map_symbols(),
                                     fcx_keyboard_map_symbols_size(), out, cap,
                                     0);

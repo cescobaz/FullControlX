@@ -11,8 +11,13 @@ typedef struct {
   char hostname[FCX_SYSTEM_STR_MAX];
 } fcx_system_info_t;
 
-// Fill `info` (caller-allocated, e.g. on the stack) with system details.
-// Fields that don't apply on the current platform are set to an empty string.
+/**
+ * @brief Read the system details.
+ *
+ * @param[out] info Filled with the details; allocated by the caller, for
+ *                  example on the stack. Fields that do not apply on the
+ *                  current platform are set to an empty string.
+ */
 void fcx_system_info(fcx_system_info_t *info);
 
 #endif // FCX_SYSTEM_H

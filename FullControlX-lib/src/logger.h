@@ -24,4 +24,13 @@
 #define FCX_LOG_ERR(format, ...) ;
 #endif
 
+/**
+ * @brief Write one log line to stderr, with the tag and the UTC time.
+ *
+ * Use the FCX_LOG_* macros instead: they follow FCX_LOG_LEVEL.
+ *
+ * @param tag The level, for example "error".
+ * @param format A printf format, without the final newline.
+ * @param ... The arguments of `format`.
+ */
 void fcx_log(const char *tag, const char *format, ...);

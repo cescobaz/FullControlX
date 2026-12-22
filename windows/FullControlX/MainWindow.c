@@ -8,6 +8,15 @@
 #include <winuser.h>
 #include "resource.h"
 
+/**
+ * @brief Handle the messages of the main window, tray icon included.
+ *
+ * @param hWnd The window.
+ * @param message The message (WM_*).
+ * @param wParam Depends on the message.
+ * @param lParam Depends on the message.
+ * @return The result of the message, 0 when handled here.
+ */
 LRESULT CALLBACK WndProc(
     _In_ HWND   hWnd,
     _In_ UINT   message,

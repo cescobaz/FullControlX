@@ -26,11 +26,24 @@ struct builder {
   int failed;
 };
 
+/**
+ * @brief Get the mask of a modifier.
+ *
+ * @param keymap The keymap to look in.
+ * @param name The xkb name of the modifier.
+ * @return The mask, or 0 when the keymap does not have this modifier.
+ */
 static xkb_mod_mask_t mod_bit(struct xkb_keymap *keymap, const char *name) {
   xkb_mod_index_t i = xkb_keymap_mod_get_index(keymap, name);
   return i == XKB_MOD_INVALID ? 0 : (xkb_mod_mask_t)1 << i;
 }
 
+/**
+ * @brief Count the modifiers in a mask.
+ *
+ * @param m The mask.
+ * @return The number of bits set.
+ */
 static int popcount(xkb_mod_mask_t m) {
   int n = 0;
   for (; m; m &= m - 1)
@@ -38,8 +51,15 @@ static int popcount(xkb_mod_mask_t m) {
   return n;
 }
 
-// Of the masks that reach a level, the one with the fewest modifiers that
-// uses only Shift and AltGr. -1: none (needs Control, Lock, NumLock...).
+/**
+ * @brief Choose the simplest way to reach a level.
+ *
+ * @param b The builder, for its Shift and AltGr masks.
+ * @param masks The masks that reach the level.
+ * @param n The number of masks.
+ * @return The mask with the fewest modifiers that uses only Shift and AltGr, or
+ *         -1 when there is none (needs Control, Lock, NumLock...).
+ */
 static long best_mask(const struct builder *b, const xkb_mod_mask_t *masks,
                       size_t n) {
   xkb_mod_mask_t allowed = b->shift | b->altgr;
@@ -53,6 +73,12 @@ static long best_mask(const struct builder *b, const xkb_mod_mask_t *masks,
   return best;
 }
 
+/**
+ * @brief Append a key to the builder, growing it as needed.
+ *
+ * @param b The builder. Its `failed` is set when out of memory.
+ * @param key The key to append.
+ */
 static void add(struct builder *b, struct fcx_xkb_key key) {
   if (b->len == b->cap) {
     uint32_t cap = b->cap ? b->cap * 2 : 256;
@@ -67,6 +93,15 @@ static void add(struct builder *b, struct fcx_xkb_key key) {
   b->keys[b->len++] = key;
 }
 
+/**
+ * @brief Add every character a key can type to the builder.
+ *
+ * An xkb_keymap_key_iter_t, for xkb_keymap_key_for_each().
+ *
+ * @param keymap The keymap the key is in.
+ * @param xkb_key The xkb key code (evdev + EVDEV_OFFSET).
+ * @param data The struct builder.
+ */
 static void each_key(struct xkb_keymap *keymap, xkb_keycode_t xkb_key,
                      void *data) {
   struct builder *b = data;
@@ -95,11 +130,25 @@ static void each_key(struct xkb_keymap *keymap, xkb_keycode_t xkb_key,
   }
 }
 
+/**
+ * @brief Count the modifiers a key needs.
+ *
+ * @param k The key.
+ * @return 0, 1 or 2.
+ */
 static int cost(const struct fcx_xkb_key *k) { return k->shift + k->altgr; }
 
-// By character, then fewest modifiers, then lowest key code, so the first
-// entry of each character is the one to keep: "1" from the number row
-// (KEY_1), not from the keypad (KEY_KP1).
+/**
+ * @brief Order keys for qsort().
+ *
+ * By character, then fewest modifiers, then lowest key code, so the first entry
+ * of each character is the one to keep: "1" from the number row (KEY_1), not
+ * from the keypad (KEY_KP1).
+ *
+ * @param pa The first struct fcx_xkb_key.
+ * @param pb The second struct fcx_xkb_key.
+ * @return Negative, 0 or positive, as qsort() expects.
+ */
 static int compare(const void *pa, const void *pb) {
   const struct fcx_xkb_key *a = pa, *b = pb;
   if (a->utf32 != b->utf32)
@@ -109,8 +158,15 @@ static int compare(const void *pa, const void *pb) {
   return (int)a->keycode - (int)b->keycode;
 }
 
-// xkb layout and variant names: letters, digits, '_' and '-'. They become
-// file names inside xkb, so nothing else ('/', '.', ',') gets through.
+/**
+ * @brief Check an xkb layout or variant name.
+ *
+ * Letters, digits, '_' and '-'. Names become file names inside xkb, so nothing
+ * else ('/', '.', ',') gets through.
+ *
+ * @param s The name. An empty one is valid.
+ * @return 1 when valid, 0 otherwise.
+ */
 static int valid_name(const char *s) {
   for (; *s; s++) {
     char ch = *s;
@@ -121,7 +177,15 @@ static int valid_name(const char *s) {
   return 1;
 }
 
-// Splits "de(nodeadkeys)" into "de" and "nodeadkeys". 0 when malformed.
+/**
+ * @brief Split "de(nodeadkeys)" into "de" and "nodeadkeys".
+ *
+ * @param spec The text to split.
+ * @param[out] layout Receives the layout.
+ * @param[out] variant Receives the variant, empty when there is none.
+ * @param size The size of `layout` and of `variant`.
+ * @return 1 on success, 0 when `spec` is malformed or too long.
+ */
 static int split_layout(const char *spec, char *layout, char *variant,
                         size_t size) {
   size_t len = strlen(spec);
@@ -190,6 +254,13 @@ struct fcx_xkb_table *fcx_xkb_table_new(struct xkb_context *ctx,
   return table;
 }
 
+/**
+ * @brief Compare a character with a table entry, for bsearch().
+ *
+ * @param pkey The character, a uint32_t.
+ * @param pentry The entry, a struct fcx_xkb_key.
+ * @return Negative, 0 or positive, as bsearch() expects.
+ */
 static int compare_utf32(const void *pkey, const void *pentry) {
   uint32_t key = *(const uint32_t *)pkey;
   uint32_t entry = ((const struct fcx_xkb_key *)pentry)->utf32;

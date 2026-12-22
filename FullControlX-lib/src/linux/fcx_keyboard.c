@@ -48,8 +48,14 @@ const char *fcx_keyboard_layout(fcx_keyboard_t *keyboard) {
   return kb && kb->table ? kb->layout : NULL;
 }
 
-// Creates the uinput device unless it already exists; retried on every use,
-// see _fcx_mouse_open. Returns 0 on success.
+/**
+ * @brief Create the uinput device unless it already exists.
+ *
+ * Retried on every use, see _fcx_mouse_open().
+ *
+ * @param keyboard The keyboard device.
+ * @return 0 when the device is ready, 1 on failure (each error logged once).
+ */
 static int _fcx_keyboard_open(struct fcx_keyboard *keyboard) {
   if (keyboard->fd >= 0)
     return 0;
@@ -114,6 +120,15 @@ void fcx_keyboard_free(fcx_keyboard_t *keyboard) {
   free(kb);
 }
 
+/**
+ * @brief Write one input event to the uinput device.
+ *
+ * @param fd The uinput device.
+ * @param type The event type (EV_*).
+ * @param code The event code (KEY_*, SYN_*).
+ * @param val The event value.
+ * @return The number of bytes written, or -1 on error.
+ */
 static int _fcx_keyboard_emit(int fd, int type, int code, int val) {
   struct input_event ie;
   ie.type = type;
@@ -123,6 +138,14 @@ static int _fcx_keyboard_emit(int fd, int type, int code, int val) {
   ie.time.tv_usec = 0;
   return write(fd, &ie, sizeof(ie));
 }
+
+/**
+ * @brief Press a key and hold it.
+ *
+ * @param keyboard The keyboard device.
+ * @param keycode The evdev key code (KEY_*).
+ * @return 0 on success, 1 when there is no uinput device.
+ */
 static int fcx_keyboard_type_keycode_down(fcx_keyboard_t *keyboard,
                                           int keycode) {
   struct fcx_keyboard *kb = keyboard;
@@ -132,6 +155,14 @@ static int fcx_keyboard_type_keycode_down(fcx_keyboard_t *keyboard,
   _fcx_keyboard_emit(kb->fd, EV_SYN, SYN_REPORT, 0);
   return 0;
 }
+
+/**
+ * @brief Release a key.
+ *
+ * @param keyboard The keyboard device.
+ * @param keycode The evdev key code (KEY_*).
+ * @return 0 on success, 1 when there is no uinput device.
+ */
 static int fcx_keyboard_type_keycode_up(fcx_keyboard_t *keyboard, int keycode) {
   struct fcx_keyboard *kb = keyboard;
   if (_fcx_keyboard_open(kb) != 0)
@@ -140,13 +171,27 @@ static int fcx_keyboard_type_keycode_up(fcx_keyboard_t *keyboard, int keycode) {
   _fcx_keyboard_emit(kb->fd, EV_SYN, SYN_REPORT, 0);
   return 0;
 }
+
+/**
+ * @brief Press and release a key.
+ *
+ * @param keyboard The keyboard device.
+ * @param keycode The evdev key code (KEY_*).
+ * @return 0 on success, 1 when there is no uinput device.
+ */
 static int fcx_keyboard_type_keycode(fcx_keyboard_t *keyboard, int keycode) {
   if (fcx_keyboard_type_keycode_down(keyboard, keycode) != 0)
     return 1;
   return fcx_keyboard_type_keycode_up(keyboard, keycode);
 }
-// Decodes one UTF-8 code point from `s` into `*cp` and returns its length
-// in bytes, or 0 for an invalid sequence.
+
+/**
+ * @brief Decode one UTF-8 code point.
+ *
+ * @param s The text to read from, NUL-terminated.
+ * @param[out] cp Receives the code point. Unchanged on failure.
+ * @return The length of the sequence in bytes, or 0 when it is invalid.
+ */
 static int utf8_decode(const unsigned char *s, uint32_t *cp) {
   if (s[0] < 0x80) {
     *cp = s[0];
@@ -174,6 +219,12 @@ static int utf8_decode(const unsigned char *s, uint32_t *cp) {
   return len;
 }
 
+/**
+ * @brief Type one character, holding Shift and AltGr when it needs them.
+ *
+ * @param keyboard The keyboard device.
+ * @param key The key of the character, from the layout table.
+ */
 static void _fcx_keyboard_type_key(fcx_keyboard_t *keyboard,
                                    const struct fcx_xkb_key *key) {
   if (key->shift)
@@ -187,9 +238,6 @@ static void _fcx_keyboard_type_key(fcx_keyboard_t *keyboard,
     fcx_keyboard_type_keycode_up(keyboard, KEY_LEFTSHIFT);
 }
 
-// Types every character the layout has a key for. Returns 1 when some were
-// skipped (not on the layout, or invalid UTF-8): the rest is still typed.
-// Also returns 1, with nothing typed, when there is no uinput device.
 int fcx_keyboard_type_text(fcx_keyboard_t *keyboard, const char *text) {
   struct fcx_keyboard *kb = keyboard;
   if (!kb || !text)

@@ -20,9 +20,15 @@ struct fcx_mouse {
   struct timespec last_wheel_ts;
 };
 
-// Creates the uinput device unless it already exists. Called again by every
-// command: at boot the service can start before the user logs in at the seat,
-// which is when access to /dev/uinput is given. Returns 0 on success.
+/**
+ * @brief Create the uinput device unless it already exists.
+ *
+ * Called again by every command: at boot the service can start before the user
+ * logs in at the seat, which is when access to /dev/uinput is given.
+ *
+ * @param mouse The mouse device.
+ * @return 0 when the device is ready, 1 on failure (each error logged once).
+ */
 static int _fcx_mouse_open(struct fcx_mouse *mouse) {
   if (mouse->fd >= 0)
     return 0;
@@ -84,6 +90,15 @@ void fcx_mouse_free(fcx_mouse_t *mouse) {
   free(m);
 }
 
+/**
+ * @brief Write one input event to the uinput device.
+ *
+ * @param fd The uinput device.
+ * @param type The event type (EV_*).
+ * @param code The event code (BTN_*, REL_*, SYN_*).
+ * @param val The event value.
+ * @return The number of bytes written, or -1 on error.
+ */
 static int _fcx_mouse_emit(int fd, int type, int code, int val) {
   struct input_event ie;
   ie.type = type;
