@@ -8,7 +8,7 @@ off, so after a movie you still have to get up. Add buttons for:
 - **Shut down**
 - **Restart**
 - **Hibernate** (state saved to disk, PC off)
-- **Suspend** (sleep; "Stop" in the Italian macOS menu)
+- **Suspend** (called Sleep on macOS)
 - **Lock screen**
 - **Display off**
 
