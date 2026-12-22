@@ -2,6 +2,7 @@
 
 This is the Xcode Mac App project. It is just a "wrapper app" that includes `FullControlX-web` and exposes a minimal UI for the end user.
 It is an App without Dock icon, but with a status bar menu.
+It runs on macOS 12 and later: Xcode no longer builds for older deployment targets.
 
 The build phase runs `zig build -Doptimize=ReleaseSafe` in
 `../FullControlX-web` (so Zig and bun must be in
