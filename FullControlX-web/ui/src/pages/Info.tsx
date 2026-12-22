@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks'
 import { renderSVG } from 'uqr'
 import { type Caps, sharedInfo } from '../capabilities'
 import type { SystemInfo } from '../fcx'
+import hand from '../../../../assets/FullControlX-icon-hand-only.svg'
 
 /** This page's URL without the hash: …/<password>/ */
 function pageUrl(): string {
@@ -137,7 +138,10 @@ export function InfoPage({ caps }: { caps: Caps }) {
         <div class="w-64 bg-white" dangerouslySetInnerHTML={{ __html: qrSvg }} />
       </div>
       <div>
-        <h2>FullControlX</h2>
+        <div class="flex items-center gap-3 pb-1">
+          <img src={hand} alt="" class="h-10" />
+          <h2>FullControlX</h2>
+        </div>
         <p>
           FullControlX is the official Open Source "spinoff" of the commercial app{' '}
           <a href="https://fullcontrol.cescobaz.com" target="_blank">FullControl</a>.

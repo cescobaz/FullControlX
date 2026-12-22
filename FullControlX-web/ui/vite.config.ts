@@ -17,6 +17,8 @@ export default defineConfig({
   plugins: [preact(), tailwindcss(), viteSingleFile()],
   server: {
     host: true,
+    // The app icon is in assets/ of the repository, outside ui/.
+    fs: { allow: ['.', '../../assets'] },
     proxy: {
       '^/[^/]+/info$': { target: backend },
       '^/[^/]+/ws$': { target: backend, ws: true },
