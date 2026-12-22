@@ -1,4 +1,5 @@
-# CI: FullControlX-lib -> FullControlX-web -> Mac app (.dmg).
+# CI: FullControlX-lib and FullControlX-web side by side, then the Mac app
+# (.dmg).
 #
 # On a v* tag, the Mac job signs with "Developer ID Application" and
 # notarizes, using these repository secrets (Settings > Secrets and
@@ -26,8 +27,7 @@ concurrency:
 
 env:
   ZIG_VERSION: 0.17.1
-  NODE_VERSION: 22
-  PNPM_VERSION: 12
+  BUN_VERSION: 1.4.x
 
 jobs:
   lib:
@@ -42,10 +42,20 @@ jobs:
         os: [ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      # Zig builds its own tools (over a minute) for the exact CPU it runs on,
+      # and GitHub's runners do not all have the same one: a cache made on
+      # another CPU is no use, so the CPU is part of the cache key.
+      - name: CPU model
+        id: cpu
+        run: |
+          model="$(sed -n 's/^model name.*: //p' /proc/cpuinfo 2>/dev/null | head -1)"
+          model="${model:-$(sysctl -n machdep.cpu.brand_string)}"
+          echo "model=$(echo "$model" | tr -cs '[:alnum:]\n' '-')" | tee -a "$GITHUB_OUTPUT"
       - uses: mlugg/setup-zig@v2
         with:
           version: ${{ env.ZIG_VERSION }}
+          cache-key: ${{ steps.cpu.outputs.model }}
       - name: Linux libraries
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev xkb-data
@@ -58,7 +68,6 @@ jobs:
 
   web:
     name: web (${{ matrix.name }})
-    needs: lib
     strategy:
       fail-fast: false
       matrix:
@@ -83,20 +92,23 @@ jobs:
             exe: FullControlX-web.exe
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - name: CPU model
+        id: cpu
+        run: |
+          model="$(sed -n 's/^model name.*: //p' /proc/cpuinfo 2>/dev/null | head -1)"
+          model="${model:-$(sysctl -n machdep.cpu.brand_string)}"
+          echo "model=$(echo "$model" | tr -cs '[:alnum:]\n' '-')" | tee -a "$GITHUB_OUTPUT"
       - uses: mlugg/setup-zig@v2
         with:
           version: ${{ env.ZIG_VERSION }}
-      - uses: pnpm/action-setup@v4
+          cache-key: ${{ matrix.name }}-${{ steps.cpu.outputs.model }}
+      - uses: oven-sh/setup-bun@v2
         with:
-          version: ${{ env.PNPM_VERSION }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-          cache-dependency-path: FullControlX-web/ui/pnpm-lock.yaml
+          bun-version: ${{ env.BUN_VERSION }}
       - name: Linux libraries
-        if: runner.os == 'Linux'
+        # Not for the Windows build: it links none of them.
+        if: runner.os == 'Linux' && matrix.test
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev xkb-data
       - name: Test
         if: matrix.test
@@ -105,7 +117,7 @@ jobs:
       - name: Build
         working-directory: FullControlX-web
         run: zig build -Doptimize=ReleaseSafe ${{ matrix.flags }} --summary all
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: FullControlX-web-${{ matrix.name }}
           path: FullControlX-web/zig-out/bin/${{ matrix.exe }}
@@ -113,7 +125,7 @@ jobs:
 
   mac-app:
     name: mac app (dmg)
-    needs: web
+    needs: [lib, web]
     # Disabled for now (see the note in `lib`).
     if: false
     runs-on: macos-latest
@@ -122,18 +134,20 @@ jobs:
       HAS_CERT: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.MACOS_CERT_P12 != '' }}
       HAS_NOTARY: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.NOTARY_KEY_P8 != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - name: CPU model
+        id: cpu
+        run: |
+          model="$(sed -n 's/^model name.*: //p' /proc/cpuinfo 2>/dev/null | head -1)"
+          model="${model:-$(sysctl -n machdep.cpu.brand_string)}"
+          echo "model=$(echo "$model" | tr -cs '[:alnum:]\n' '-')" | tee -a "$GITHUB_OUTPUT"
       - uses: mlugg/setup-zig@v2
         with:
           version: ${{ env.ZIG_VERSION }}
-      - uses: pnpm/action-setup@v4
+          cache-key: ${{ steps.cpu.outputs.model }}
+      - uses: oven-sh/setup-bun@v2
         with:
-          version: ${{ env.PNPM_VERSION }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-          cache-dependency-path: FullControlX-web/ui/pnpm-lock.yaml
+          bun-version: ${{ env.BUN_VERSION }}
 
       - name: Import the signing cert
         if: env.HAS_CERT == 'true'
@@ -173,7 +187,7 @@ jobs:
           if [ "$HAS_CERT" != true ]; then export SIGN_IDENTITY=-; fi
           xcode/build.sh dmg
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: FullControlX-dmg
           path: xcode/build/FullControlX-*.dmg

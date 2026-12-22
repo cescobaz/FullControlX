@@ -20,13 +20,13 @@ Add a `release` job to `ci.yml` that runs only on tags:
 
 ```yaml
 release:
-  needs: [web, mac-app]
+  needs: [lib, web, mac-app]
   if: startsWith(github.ref, 'refs/tags/v')
   runs-on: ubuntu-latest
   permissions:
     contents: write
   steps:
-    - uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@v7
       with:
         path: dist
     # Give each file a name with the version and platform, then:
