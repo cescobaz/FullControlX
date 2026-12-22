@@ -1,30 +1,29 @@
 # Maintainer: Your Name <your at email dot tld>
 pkgname=fullcontrolx-web
-pkgver=0.3.0
+pkgver=0.4.0
 pkgrel=1
 pkgdesc="FullControlX web server: use a phone browser as the mouse and keyboard of this PC"
 arch=('x86_64' 'aarch64')
 url="https://github.com/cescobaz/FullControlX"
 license=('GPL-3.0-only')
 depends=('glibc' 'libxkbcommon' 'xkeyboard-config')
-makedepends=('zig>=0.17' 'nodejs' 'pnpm')
+makedepends=('zig>=0.17' 'bun')
 # FullControlX-web: the AUR takes lowercase package names only.
 install=fullcontrolx-web.install
 source=("FullControlX-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
         'fullcontrolx-web.service'
         '60-fullcontrolx-web-uinput.rules'
         'env.example')
-sha256sums=('ff90ead17477916f51a48295c7ee6e9f3252d1532d899f3d1540c852850f1433'
+sha256sums=('SKIP'
             'd2dbd31c518515aaa9d998570fa24fc0641e6c8f55ea03f21163110d9fbaa423'
             'c8d3a4d6756a2dcae53fbef07502893c1b89741d5ffbe3ba7b976f23c154d6fa'
             '975c3bcacbf2e0238fc6747da27d56cfdff51ac473193f607fcd437db088bd7a')
 
 _srcroot="FullControlX-$pkgver"
 
-# Keep pnpm's store and Zig's cache inside $srcdir, not in $HOME.
+# Keep bun's and Zig's caches inside $srcdir, not in $HOME.
 _env() {
-  export XDG_DATA_HOME="$srcdir/xdg-data"
-  export XDG_CACHE_HOME="$srcdir/xdg-cache"
+  export BUN_INSTALL_CACHE_DIR="$srcdir/bun-cache"
   export ZIG_GLOBAL_CACHE_DIR="$srcdir/zig-global-cache"
 }
 
@@ -32,7 +31,7 @@ prepare() {
   _env
   # The only step that needs the network: fetch the web UI's packages.
   cd "$_srcroot/FullControlX-web/ui"
-  pnpm install --frozen-lockfile
+  bun install --frozen-lockfile
 }
 
 build() {

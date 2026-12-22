@@ -1,7 +1,7 @@
 # AUR package
 
 `fullcontrolx-web/` is the `fullcontrolx-web` AUR package: the
-FullControlX-web server, built from a release tag (`v0.3.0` now) of the
+FullControlX-web server, built from a release tag (`v0.4.0` now) of the
 GitHub repo. The AUR takes lowercase package names only, so the package,
 its service, its udev rule and its config dir use `fullcontrolx-web`; the
 program is `FullControlX-web`. It depends only on official
@@ -42,12 +42,13 @@ makepkg --printsrcinfo > .SRCINFO     # after every PKGBUILD change
 git clone ssh://aur@aur.archlinux.org/fullcontrolx-web.git /tmp/aur-fullcontrolx-web
 cp PKGBUILD .SRCINFO fullcontrolx-web.install fullcontrolx-web.service \
    60-fullcontrolx-web-uinput.rules env.example /tmp/aur-fullcontrolx-web/
-cd /tmp/aur-fullcontrolx-web && git add . && git commit -m "fullcontrolx-web 0.3.0" && git push
+cd /tmp/aur-fullcontrolx-web && git add . && git commit -m "fullcontrolx-web 0.4.0" && git push
 ```
 
 ## Updates
 
-- **New release:** bump `.version` in `FullControlX-web/build.zig.zon`,
+- **New release:** bump `.version` in `build.zig.zon` and
+  `FullControlX-web/build.zig.zon`,
   commit, tag `vX.Y.Z` on that commit and push the tag. Then in
   `fullcontrolx-web/`:
   set `pkgver=X.Y.Z` and `pkgrel=1`, run `updpkgsums` and

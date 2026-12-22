@@ -2,7 +2,7 @@
     // Build for the whole project: FullControlX-lib, FullControlX-lib-json
     // and FullControlX-web, consumed as path dependencies.
     .name = .fullcontrolx,
-    .version = "0.3.0",
+    .version = "0.4.0",
     .fingerprint = 0x4a5eeda6be46c85b,
     .dependencies = .{
         .fullcontrolx_lib = .{ .path = "FullControlX-lib" },
