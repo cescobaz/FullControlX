@@ -84,7 +84,7 @@ void fcx_mouse_free(fcx_mouse_t *mouse) {
   free(m);
 }
 
-int _fcx_mouse_emit(int fd, int type, int code, int val) {
+static int _fcx_mouse_emit(int fd, int type, int code, int val) {
   struct input_event ie;
   ie.type = type;
   ie.code = code;

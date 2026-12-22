@@ -34,7 +34,7 @@ struct json_object *fcx_ui_apps() {
   return result;
 }
 
-void __fcx_apps_delete_sub(struct json_object *obj, void *userdata) {
+static void __fcx_apps_delete_sub(struct json_object *obj, void *userdata) {
   FCX_LOG_DEBUG("__fcx_apps_delete_sub!");
   NSWorkspace *workspace = [NSWorkspace sharedWorkspace];
   NSNotificationCenter *notificationCenter = [workspace notificationCenter];

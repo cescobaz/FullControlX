@@ -114,7 +114,7 @@ void fcx_keyboard_free(fcx_keyboard_t *keyboard) {
   free(kb);
 }
 
-int _fcx_keyboard_emit(int fd, int type, int code, int val) {
+static int _fcx_keyboard_emit(int fd, int type, int code, int val) {
   struct input_event ie;
   ie.type = type;
   ie.code = code;
@@ -123,7 +123,8 @@ int _fcx_keyboard_emit(int fd, int type, int code, int val) {
   ie.time.tv_usec = 0;
   return write(fd, &ie, sizeof(ie));
 }
-int fcx_keyboard_type_keycode_down(fcx_keyboard_t *keyboard, int keycode) {
+static int fcx_keyboard_type_keycode_down(fcx_keyboard_t *keyboard,
+                                          int keycode) {
   struct fcx_keyboard *kb = keyboard;
   if (_fcx_keyboard_open(kb) != 0)
     return 1;
@@ -131,7 +132,7 @@ int fcx_keyboard_type_keycode_down(fcx_keyboard_t *keyboard, int keycode) {
   _fcx_keyboard_emit(kb->fd, EV_SYN, SYN_REPORT, 0);
   return 0;
 }
-int fcx_keyboard_type_keycode_up(fcx_keyboard_t *keyboard, int keycode) {
+static int fcx_keyboard_type_keycode_up(fcx_keyboard_t *keyboard, int keycode) {
   struct fcx_keyboard *kb = keyboard;
   if (_fcx_keyboard_open(kb) != 0)
     return 1;
@@ -139,7 +140,7 @@ int fcx_keyboard_type_keycode_up(fcx_keyboard_t *keyboard, int keycode) {
   _fcx_keyboard_emit(kb->fd, EV_SYN, SYN_REPORT, 0);
   return 0;
 }
-int fcx_keyboard_type_keycode(fcx_keyboard_t *keyboard, int keycode) {
+static int fcx_keyboard_type_keycode(fcx_keyboard_t *keyboard, int keycode) {
   if (fcx_keyboard_type_keycode_down(keyboard, keycode) != 0)
     return 1;
   return fcx_keyboard_type_keycode_up(keyboard, keycode);

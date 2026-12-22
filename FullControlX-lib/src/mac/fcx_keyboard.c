@@ -140,8 +140,8 @@ _fcx_keyboard_keycode_mapping_from_unicode(fcx_keyboard_t *keyboard,
   return NULL;
 }
 
-int fcx_keyboard_set_modifiers(fcx_keyboard_t *keyboard,
-                               UInt32 modifiers_mask) {
+static int fcx_keyboard_set_modifiers(fcx_keyboard_t *keyboard,
+                                      UInt32 modifiers_mask) {
   IOGPoint loc = {0, 0};
   NXEventData event;
   memset(&event, 0, sizeof(NXEventData));
@@ -150,8 +150,8 @@ int fcx_keyboard_set_modifiers(fcx_keyboard_t *keyboard,
                         kIOHIDSetGlobalEventFlags);
 }
 
-int fcx_keyboard_set_keycode_state(fcx_keyboard_t *keyboard, int keycode,
-                                   int state) {
+static int fcx_keyboard_set_keycode_state(fcx_keyboard_t *keyboard, int keycode,
+                                          int state) {
   IOGPoint loc = {0, 0};
   NXEventData event;
   memset(&event, 0, sizeof(NXEventData));
@@ -160,7 +160,7 @@ int fcx_keyboard_set_keycode_state(fcx_keyboard_t *keyboard, int keycode,
                         kNXEventDataVersion, 0, kIOHIDPostHIDManagerEvent);
 }
 
-int fcx_keyboard_type_keycode(fcx_keyboard_t *keyboard, int keycode) {
+static int fcx_keyboard_type_keycode(fcx_keyboard_t *keyboard, int keycode) {
   fcx_keyboard_set_keycode_state(keyboard, keycode, NX_KEYDOWN);
   fcx_keyboard_set_keycode_state(keyboard, keycode, NX_KEYUP);
   return 0;
@@ -204,8 +204,8 @@ int fcx_keyboard_type_text(fcx_keyboard_t *keyboard, const char *text) {
   return 0;
 }
 
-int fcx_keyboard_set_sys_aux_keytype_state(fcx_keyboard_t *keyboard,
-                                           int special, int state) {
+static int fcx_keyboard_set_sys_aux_keytype_state(fcx_keyboard_t *keyboard,
+                                                  int special, int state) {
   IOGPoint loc = {0, 0};
   NXEventData event;
   memset(&event, 0, sizeof(NXEventData));
