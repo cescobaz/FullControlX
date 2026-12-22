@@ -24,8 +24,8 @@ It works on Linux and macOS; Windows support is in progress.
 ## Requirements
 
 * [Zig](https://ziglang.org/) 0.17
-* [Node.js](https://nodejs.org/) and [pnpm](https://pnpm.io/), at build time
-  only, for the web UI (skip them with `-Dui=false`)
+* [bun](https://bun.sh/), at build time only, for the web UI (skip it with
+  `-Dui=false`)
 * Linux: `libxkbcommon` and `xkeyboard-config`, and write access to
   `/dev/uinput`
 
@@ -59,8 +59,8 @@ package (`aur/fullcontrolx-web`) installs it with a systemd user service.
 ### Windows (cross-compiled from Linux or macOS)
 
 The root build does not target Windows yet. Build the Windows programs on
-their own; they cross-compile with nothing else installed (Node.js and pnpm
-only for the web UI):
+their own; they cross-compile with nothing else installed (bun only for
+the web UI):
 
 ```sh
 cd FullControlX-web && zig build -Dtarget=x86_64-windows-gnu  # zig-out/bin/FullControlX-web.exe

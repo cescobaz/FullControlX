@@ -1,7 +1,7 @@
 //! FullControlX-web: the HTTP server (web UI, /info, WebSocket /ws),
 //! on FullControlX-lib and FullControlX-lib-json.
 //!   zig build             -> zig-out/bin/FullControlX-web, web UI embedded
-//!   zig build -Dui=false  -> same, without the web UI (no Node.js needed)
+//!   zig build -Dui=false  -> same, without the web UI (no bun needed)
 //!   zig build run -- -p 4043
 //!   zig build test        -> Zig tests, plus the UI's type check and tests
 const std = @import("std");
@@ -28,14 +28,14 @@ pub fn build(b: *std.Build) void {
     const lib_mod = lib_dep.module("FullControlX-lib");
     const json_mod = json_dep.module("FullControlX-lib-json");
 
-    const with_ui = b.option(bool, "ui", "Build and embed the web UI (needs Node.js and pnpm; default true)") orelse true;
-    // `pnpm install`, shared by every UI step below.
-    const pnpm_install = if (with_ui) pnpm(b, &.{ "install", "--frozen-lockfile" }) else null;
+    const with_ui = b.option(bool, "ui", "Build and embed the web UI (needs bun; default true)") orelse true;
+    // `bun install`, shared by every UI step below.
+    const bun_install = if (with_ui) bun(b, &.{ "install", "--frozen-lockfile" }) else null;
 
     // The page served at /<password>/: ui/ built by Vite into one HTML
     // file, or a placeholder with -Dui=false.
-    const ui_index_html = if (pnpm_install) |install| blk: {
-        const vite = pnpm(b, &.{ "exec", "vite", "build", "--emptyOutDir", "--outDir" });
+    const ui_index_html = if (bun_install) |install| blk: {
+        const vite = bun(b, &.{ "run", "vite", "build", "--emptyOutDir", "--outDir" });
         const dist = vite.addOutputDirectoryArg("ui-dist");
         vite.step.dependOn(&install.step);
         break :blk dist.path(b, "index.html");
@@ -63,22 +63,22 @@ pub fn build(b: *std.Build) void {
     const tests = b.addTest(.{ .root_module = exe_mod });
     const test_step = b.step("test", "Run unit tests");
     test_step.dependOn(&b.addRunArtifact(tests).step);
-    if (pnpm_install) |install| {
+    if (bun_install) |install| {
         for ([_][]const []const u8{
-            &.{ "exec", "tsc", "--noEmit" },
-            &.{ "exec", "vitest", "run" },
+            &.{ "run", "tsc", "--noEmit" },
+            &.{ "run", "vitest", "run" },
         }) |args| {
-            const ui_step = pnpm(b, args);
+            const ui_step = bun(b, args);
             ui_step.step.dependOn(&install.step);
             test_step.dependOn(&ui_step.step);
         }
     }
 }
 
-/// A `pnpm <args>` run in ui/. Always re-run: Zig does not track the UI
-/// sources, and pnpm/Vite are quick when nothing changed.
-fn pnpm(b: *std.Build, args: []const []const u8) *std.Build.Step.Run {
-    const run = b.addSystemCommand(&.{"pnpm"});
+/// A `bun <args>` run in ui/. Always re-run: Zig does not track the UI
+/// sources, and bun and Vite are quick when nothing changed.
+fn bun(b: *std.Build, args: []const []const u8) *std.Build.Step.Run {
+    const run = b.addSystemCommand(&.{"bun"});
     run.addArgs(args);
     run.setCwd(b.path("ui"));
     run.has_side_effects = true;

@@ -12,7 +12,7 @@
 #   app: xcode/build/Debug/FullControlX.app
 #   dmg: xcode/build/FullControlX-<version>.dmg (version from ../build.zig.zon)
 #
-# Needs Xcode, plus Zig, Node.js and pnpm on the PATH or in /opt/homebrew/bin
+# Needs Xcode, plus Zig and bun on the PATH or in /opt/homebrew/bin
 # (the Xcode build phase builds FullControlX-web).
 #
 # Environment:
@@ -52,7 +52,7 @@ VERSION="$(sed -n 's/^ *\.version = "\(.*\)",/\1/p' "$ROOT/build.zig.zon" | head
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 
 export PATH="/opt/homebrew/bin:$PATH"
-for tool in xcodebuild zig node pnpm; do
+for tool in xcodebuild zig bun; do
   command -v "$tool" >/dev/null || { echo "missing: $tool" >&2; exit 1; }
 done
 

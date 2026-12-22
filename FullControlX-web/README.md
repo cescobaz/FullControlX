@@ -10,7 +10,7 @@ From the repository root, `zig build run` also builds and runs it.
 
 ```sh
 zig build                    # -> zig-out/bin/FullControlX-web, web UI embedded
-zig build -Dui=false         # no web UI: no Node.js/pnpm needed
+zig build -Dui=false         # no web UI: no bun needed
 zig build run -- -p 4043     # --host 0.0.0.0 to accept other devices
                              # or set $FCX_HOST / $FCX_PORT (flags win)
 zig build test               # Zig tests + UI type check + UI tests
@@ -21,7 +21,8 @@ zig build test               # Zig tests + UI type check + UI tests
 `ui/` is the phone remote: trackpad, keyboard, tools and info (with the QR
 code). It is Preact + TypeScript + Tailwind, built by Vite into a single
 self-contained `index.html` that `zig build` embeds in the binary and serves
-at `/<password>/`. Requires Node.js and pnpm at build time only.
+at `/<password>/`. Requires [bun](https://bun.sh/) at build time only; Node.js is not needed
+(`ui/bunfig.toml` makes Vite, Vitest and tsc run on bun).
 
 The trackpad gestures (tap, double tap, two-finger right click, scroll,
 drag) run in the browser (`ui/src/trackpad.ts`); only the resulting mouse
@@ -31,7 +32,7 @@ UI development with hot reload, against a running server:
 
 ```sh
 zig build run -- -P dev      # terminal 1
-cd ui && pnpm dev            # terminal 2, open http://localhost:5173/dev/
+cd ui && bun run dev         # terminal 2, open http://localhost:5173/dev/
 ```
 
 ## Password

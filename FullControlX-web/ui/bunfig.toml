@@ -1,0 +1,3 @@
+# Run Vite, Vitest and tsc on bun, even when Node.js is installed.
+[run]
+bun = true

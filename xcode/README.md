@@ -4,7 +4,7 @@ This is the Xcode Mac App project. It is just a "wrapper app" that includes `Ful
 It is an App without Dock icon, but with a status bar menu.
 
 The build phase runs `zig build -Doptimize=ReleaseSafe` in
-`../FullControlX-web` (so Zig, Node.js and pnpm must be in
+`../FullControlX-web` (so Zig and bun must be in
 `/opt/homebrew/bin` or on the `PATH`) once per arch in `ARCHS` (arm64 for
 macOS 11+, x86_64 for 10.11+), merges the builds with `lipo` into one
 universal binary and copies it into the app bundle. `FullControlX-web` has the device code built in, so there is no separate
