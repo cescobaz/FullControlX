@@ -21,7 +21,7 @@ typedef LONG(WINAPI *rtl_get_version_fn)(OSVERSIONINFOW *);
  * @param[out] buf Receives the text; only "Windows" when unknown.
  * @param size The size of `buf`.
  */
-static void fill_os_version(char *buf, size_t size) {
+static void _fcx_system_fill_os_version(char *buf, size_t size) {
   OSVERSIONINFOW v;
   memset(&v, 0, sizeof(v));
   v.dwOSVersionInfoSize = sizeof(v);
@@ -38,7 +38,7 @@ static void fill_os_version(char *buf, size_t size) {
 }
 
 void fcx_system_info(fcx_system_info_t *info) {
-  fill_os_version(info->os_version, sizeof(info->os_version));
+  _fcx_system_fill_os_version(info->os_version, sizeof(info->os_version));
 
   DWORD size = sizeof(info->hostname);
   if (!GetComputerNameA(info->hostname, &size)) {

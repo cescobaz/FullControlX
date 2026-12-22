@@ -196,7 +196,7 @@ test "keyboard symbols have no duplicates" {
     var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
     defer arena.deinit();
     const names = try keyboardSymbols(arena.allocator());
-    if (builtin.os.tag != .windows) try std.testing.expect(names.len > 0);
+    try std.testing.expect(names.len > 0);
     for (names, 0..) |a, i| for (names[i + 1 ..]) |b|
         try std.testing.expect(!std.mem.eql(u8, a, b));
 }

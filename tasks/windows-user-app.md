@@ -45,8 +45,8 @@ a tray-only app (no window, no taskbar button) that bundles and runs
 
 ## Notes
 
-- `FullControlX-web.exe` cross-compiles from Linux, but has not been run on Windows
-  yet; the keyboard is not implemented there (see `windows-keyboard.md`).
+- `FullControlX-web.exe` cross-compiles from Linux and runs on Windows 11, mouse
+  and keyboard included.
 - Keep strings wide (`UNICODE`/`_UNICODE`, `W` APIs): paths and user names
   can be non-ASCII.
 - Test in the VM: build on Linux, `push-to-vm.sh`, run from the Windows

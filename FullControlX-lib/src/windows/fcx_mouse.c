@@ -15,7 +15,7 @@
  * The handle only exists to satisfy the shared API. It is not NULL, so
  * Devices.zig can tell that creation succeeded.
  */
-static int fcx_mouse_placeholder;
+static int _fcx_mouse_placeholder;
 
 /**
  * @brief Wheel amount per scroll event.
@@ -25,7 +25,7 @@ static int fcx_mouse_placeholder;
  */
 #define FCX_WHEEL_STEP (WHEEL_DELTA / 4)
 
-fcx_mouse_t *fcx_mouse_create() { return &fcx_mouse_placeholder; }
+fcx_mouse_t *fcx_mouse_create() { return &_fcx_mouse_placeholder; }
 
 void fcx_mouse_free(fcx_mouse_t *mouse) { (void)mouse; }
 
@@ -37,7 +37,7 @@ void fcx_mouse_free(fcx_mouse_t *mouse) { (void)mouse; }
  * @return 0 when all were inserted, 1 otherwise. (SendInput() returns how many
  *         it inserted, so anything short of `count` is a failure.)
  */
-static int send_mouse_inputs(INPUT *inputs, UINT count) {
+static int _fcx_mouse_send_inputs(INPUT *inputs, UINT count) {
   return SendInput(count, inputs, sizeof(INPUT)) == count ? 0 : 1;
 }
 
@@ -47,12 +47,12 @@ static int send_mouse_inputs(INPUT *inputs, UINT count) {
  * @param flags The MOUSEEVENTF_* flags.
  * @return 0 on success, 1 on failure.
  */
-static int send_mouse_flags(DWORD flags) {
+static int _fcx_mouse_send_flags(DWORD flags) {
   INPUT input;
   memset(&input, 0, sizeof(input));
   input.type = INPUT_MOUSE;
   input.mi.dwFlags = flags;
-  return send_mouse_inputs(&input, 1);
+  return _fcx_mouse_send_inputs(&input, 1);
 }
 
 /**
@@ -62,14 +62,14 @@ static int send_mouse_flags(DWORD flags) {
  * @param up The MOUSEEVENTF_* flag of the release.
  * @return 0 on success, 1 on failure.
  */
-static int send_mouse_click(DWORD down, DWORD up) {
+static int _fcx_mouse_send_click(DWORD down, DWORD up) {
   INPUT inputs[2];
   memset(inputs, 0, sizeof(inputs));
   inputs[0].type = INPUT_MOUSE;
   inputs[0].mi.dwFlags = down;
   inputs[1].type = INPUT_MOUSE;
   inputs[1].mi.dwFlags = up;
-  return send_mouse_inputs(inputs, 2);
+  return _fcx_mouse_send_inputs(inputs, 2);
 }
 
 fcx_mouse_location_t fcx_mouse_location(fcx_mouse_t *mouse) {
@@ -92,37 +92,37 @@ int fcx_mouse_move(fcx_mouse_t *mouse, int x, int y) {
   input.mi.dy = y;
   input.mi.dwFlags = MOUSEEVENTF_MOVE;
   input.mi.dwExtraInfo = GetMessageExtraInfo();
-  return send_mouse_inputs(&input, 1);
+  return _fcx_mouse_send_inputs(&input, 1);
 }
 
 int fcx_mouse_left_down(fcx_mouse_t *mouse) {
   (void)mouse;
-  return send_mouse_flags(MOUSEEVENTF_LEFTDOWN);
+  return _fcx_mouse_send_flags(MOUSEEVENTF_LEFTDOWN);
 }
 
 int fcx_mouse_left_up(fcx_mouse_t *mouse) {
   (void)mouse;
-  return send_mouse_flags(MOUSEEVENTF_LEFTUP);
+  return _fcx_mouse_send_flags(MOUSEEVENTF_LEFTUP);
 }
 
 int fcx_mouse_left_click(fcx_mouse_t *mouse) {
   (void)mouse;
-  return send_mouse_click(MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP);
+  return _fcx_mouse_send_click(MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP);
 }
 
 int fcx_mouse_right_down(fcx_mouse_t *mouse) {
   (void)mouse;
-  return send_mouse_flags(MOUSEEVENTF_RIGHTDOWN);
+  return _fcx_mouse_send_flags(MOUSEEVENTF_RIGHTDOWN);
 }
 
 int fcx_mouse_right_up(fcx_mouse_t *mouse) {
   (void)mouse;
-  return send_mouse_flags(MOUSEEVENTF_RIGHTUP);
+  return _fcx_mouse_send_flags(MOUSEEVENTF_RIGHTUP);
 }
 
 int fcx_mouse_right_click(fcx_mouse_t *mouse) {
   (void)mouse;
-  return send_mouse_click(MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP);
+  return _fcx_mouse_send_click(MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP);
 }
 
 int fcx_mouse_double_click(fcx_mouse_t *mouse) {
@@ -148,7 +148,7 @@ int fcx_mouse_scroll_wheel(fcx_mouse_t *mouse, int x, int y) {
     input.mi.mouseData = (DWORD)(y > 0 ? -FCX_WHEEL_STEP : FCX_WHEEL_STEP);
   }
   input.mi.dwExtraInfo = GetMessageExtraInfo();
-  return send_mouse_inputs(&input, 1);
+  return _fcx_mouse_send_inputs(&input, 1);
 }
 
 int fcx_mouse_drag(fcx_mouse_t *mouse, int x, int y) {

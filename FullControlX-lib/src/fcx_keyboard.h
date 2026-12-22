@@ -16,10 +16,10 @@ typedef void fcx_keyboard_t;
  *
  * @param keymap_name Layout to start with, as in fcx_keyboard_set_layout(), or
  *                    NULL for none. Linux only: ignored elsewhere.
- * @return The device, to free with fcx_keyboard_free(), or NULL on failure
- *         (always on Windows, not implemented yet). On Linux it is also
- *         returned when the layout cannot be loaded, or while /dev/uinput
- *         cannot be opened: typing fails and tries again on each call.
+ * @return The device, to free with fcx_keyboard_free(), or NULL on failure.
+ *         On Linux it is also returned when the layout cannot be loaded, or
+ *         while /dev/uinput cannot be opened: typing fails and tries again on
+ *         each call.
  */
 fcx_keyboard_t *fcx_keyboard_create(const char *keymap_name);
 
@@ -34,12 +34,13 @@ void fcx_keyboard_free(fcx_keyboard_t *keyboard);
  * @brief Type a text, one character at a time.
  *
  * Characters the current layout has no key for are skipped, and the rest is
- * still typed.
+ * still typed. Windows types any character, whatever the layout. It cannot type
+ * into windows of programs that run with higher privileges.
  *
  * @param keyboard The keyboard device.
  * @param text The text, in UTF-8.
  * @return 0 on success, non-zero on failure. Skipped characters make it 1 on
- *         Linux, but not on macOS. Windows always returns 1.
+ *         Linux, but not on macOS.
  */
 int fcx_keyboard_type_text(fcx_keyboard_t *keyboard, const char *text);
 
@@ -83,6 +84,6 @@ const char *fcx_keyboard_layout(fcx_keyboard_t *keyboard);
  *                 `cap` is 0.
  * @param cap The size of `out`.
  * @return How many names there are in all, so a short `out` can be retried with
- *         the right size. Windows returns 0.
+ *         the right size.
  */
 int fcx_keyboard_symbols(const char **out, int cap);

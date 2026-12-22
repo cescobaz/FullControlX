@@ -1,7 +1,7 @@
 // What the server can do, from system_info's `capabilities`, so pages can
-// hide what would fail (e.g. no keyboard on Windows yet). Fetched once at load
-// and shared. While it is loading, or when the server is too old to send it,
-// everything counts as available.
+// hide what would fail (e.g. no brightness keys on Windows). Fetched once at
+// load and shared. While it is loading, or when the server is too old to send
+// it, everything counts as available.
 
 import { useEffect, useState } from 'preact/hooks'
 import { type Capabilities, type FcxClient, type SystemInfo, fetchInfo } from './fcx'

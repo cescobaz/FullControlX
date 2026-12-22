@@ -13,7 +13,8 @@ Current OS support:
 
 * Linux: mouse, keyboard, system info
 * macOS: mouse, keyboard, system info
-* Windows: mouse and system info; keyboard not implemented yet
+* Windows: mouse, keyboard, system info. No brightness keys: Windows has no
+  virtual key for them
 
 ## Usage
 
@@ -79,7 +80,8 @@ An unknown layout fails and keeps the old one. `keyboard_type_text` types
 every character the layout has a key for (with Shift and/or AltGr) and fails
 if it had to skip some: characters that need dead keys or Compose, for
 example `é` on `us`. On macOS and Windows, `keyboard_set_layout` always
-fails: macOS follows the system's input source.
+fails: macOS follows the system's input source, and Windows types any
+character without a layout.
 
 ## Build
 

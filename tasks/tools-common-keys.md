@@ -39,5 +39,5 @@ Also:
   `close`/`logout-box`), or show short text labels (Space, Esc, Del) if no
   icon reads clearly.
 - Space is the most used key here: think about a wider button.
-- Windows has no keyboard yet (`tasks/windows-keyboard.md`): the row stays
-  hidden there.
+- Windows uses the macOS names (`space`, `escape`, `forwarddelete`; `delete` is
+  Backspace), see `windows/fcx_keyboard.c`.

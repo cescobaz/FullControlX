@@ -8,7 +8,7 @@ It works on Linux and macOS; Windows support is in progress.
 
 * Linux support via `uinput`, so it works on every display server: vconsole, Wayland and Xorg/X11
 * macOS support via `HID API`, starting from macOS 10.11
-* Windows support via `SendInput` (in progress: mouse and system info work, keyboard not yet)
+* Windows support via `SendInput` (in progress: mouse, keyboard and system info work, tray app not yet)
 * Keyboard based on a configured layout (Linux and macOS)
 * Mouse with multitouch support for movement, click, double click, right click, scroll and drag
 * Special keyboard commands: volume up/down, mute, play/pause, back, forward, brightness up/down and arrows
@@ -110,4 +110,4 @@ If you need more details please read the README.md in each subfolder.
 ## Roadmap
 
 * Publish a Mac App release ready to use for Intel and Apple Silicon (a .dmg image)
-* Finish Windows support: keyboard, and a tray app that runs `FullControlX-web` (see `tasks/`)
+* Finish Windows support: a tray app that runs `FullControlX-web` (see `tasks/`)
