@@ -43,19 +43,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      # Zig builds its own tools (over a minute) for the exact CPU it runs on,
-      # and GitHub's runners do not all have the same one: a cache made on
-      # another CPU is no use, so the CPU is part of the cache key.
-      - name: CPU model
-        id: cpu
-        run: |
-          model="$(sed -n 's/^model name.*: //p' /proc/cpuinfo 2>/dev/null | head -1)"
-          model="${model:-$(sysctl -n machdep.cpu.brand_string)}"
-          echo "model=$(echo "$model" | tr -cs '[:alnum:]\n' '-')" | tee -a "$GITHUB_OUTPUT"
       - uses: mlugg/setup-zig@v2
         with:
           version: ${{ env.ZIG_VERSION }}
-          cache-key: ${{ steps.cpu.outputs.model }}
       - name: Linux libraries
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev xkb-data
@@ -93,16 +83,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - name: CPU model
-        id: cpu
-        run: |
-          model="$(sed -n 's/^model name.*: //p' /proc/cpuinfo 2>/dev/null | head -1)"
-          model="${model:-$(sysctl -n machdep.cpu.brand_string)}"
-          echo "model=$(echo "$model" | tr -cs '[:alnum:]\n' '-')" | tee -a "$GITHUB_OUTPUT"
       - uses: mlugg/setup-zig@v2
         with:
           version: ${{ env.ZIG_VERSION }}
-          cache-key: ${{ matrix.name }}-${{ steps.cpu.outputs.model }}
+          cache-key: ${{ matrix.name }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: ${{ env.BUN_VERSION }}
@@ -135,16 +119,9 @@ jobs:
       HAS_NOTARY: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.NOTARY_KEY_P8 != '' }}
     steps:
       - uses: actions/checkout@v7
-      - name: CPU model
-        id: cpu
-        run: |
-          model="$(sed -n 's/^model name.*: //p' /proc/cpuinfo 2>/dev/null | head -1)"
-          model="${model:-$(sysctl -n machdep.cpu.brand_string)}"
-          echo "model=$(echo "$model" | tr -cs '[:alnum:]\n' '-')" | tee -a "$GITHUB_OUTPUT"
       - uses: mlugg/setup-zig@v2
         with:
           version: ${{ env.ZIG_VERSION }}
-          cache-key: ${{ steps.cpu.outputs.model }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: ${{ env.BUN_VERSION }}
