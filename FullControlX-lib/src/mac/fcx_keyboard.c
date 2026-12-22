@@ -125,7 +125,7 @@ void fcx_keyboard_free(fcx_keyboard_t *keyboard) {
   free(kb);
 }
 
-struct fcx_keyboard_keycode_mapping *
+static struct fcx_keyboard_keycode_mapping *
 _fcx_keyboard_keycode_mapping_from_unicode(fcx_keyboard_t *keyboard,
                                            UniChar c) {
   struct fcx_keyboard *kb = (struct fcx_keyboard *)keyboard;
