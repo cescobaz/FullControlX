@@ -56,13 +56,20 @@ Use NSIS: `makensis` runs natively on Linux, so no Windows machine in CI.
    free and the Store signs MSIX packages itself (no certificate cost), at the
    price of MSIX packaging work.
 
-## Open question: UIAccess
+## Decision: per-user install, no UIAccess
 
-`SendInput` cannot reach windows running as administrator (UIPI). Fixing that
-needs `uiAccess="true"` in the manifest, a **signed** exe, and an install in a
-secure location (`Program Files`), which means an admin (per-machine) install.
-Decide before writing the NSIS script: per-user (simple, no UAC) or
-per-machine (needed for UIAccess).
+Decided on 2026-12-22: install per user. It is simple and safe: no admin
+prompt, and the app runs with normal rights.
+
+The price: Windows does not let a normal program send input to a program
+running as administrator (UIPI). While such a window is in front (Task Manager,
+Registry Editor, a terminal opened with "Run as administrator"), the phone's
+mouse and keyboard do nothing there. Everything else works. Who needs it can
+quit the tray app and start it with "Run as administrator".
+
+Not chosen: `uiAccess="true"` in the manifest would lift the limit, but it needs
+a **signed** exe in a secure location (`Program Files`), so an admin
+(per-machine) install.
 
 ## Notes
 
